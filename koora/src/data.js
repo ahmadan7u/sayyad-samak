@@ -20,5 +20,5 @@ export function roster(t, team, gender, caps, seed) {
     p.shoe = ['#ffffff', '#ffe14a', '#ff5a7a', '#8affd0', '#1b1b22'][Math.floor(r() * 5)]; if (cap === 'h') Object.assign(p, { name: 'حمود', num: 7, skin: '#f0cdb0', hc: '#1c110b', hair: 'short02', beard: .5, scale: 1.0, shoe: '#ffd23e' }); if (cap === 'l') Object.assign(p, { name: 'لولو', num: 10, skin: '#ffeee2', hc: '#4a2a18', hair: 'ponytail01', beard: 0, scale: 1.0, shoe: '#ff7ab0' }); out.push(p);
   } return out;
 }
-export const ADS = [['حمود ❤ لولو', '#0b1c4d', '#ffffff'], ['قهوة الدار', '#4a2210', '#ffd9a0'], ['سوا للنهاية', '#d62a72', '#ffffff'], ['شاي بالنعنع', '#0b5236', '#e9ffe0'], ['كلاسيكو', '#ffb51f', '#14100a'], ['كنافة نابلسية', '#8a2f0a', '#ffe7b8']];
+export const ADS = [['حمود ❤ لولو', '#f4f5f2', '#16213a'], ['قهوة الدار', '#1d1613', '#e9d3b0'], ['كلاسيكو', '#12214a', '#ffffff'], ['شاي بالنعنع', '#0d3d2b', '#eef4e6'], ['سوا للنهاية', '#f4f5f2', '#b3224f'], ['كنافة نابلسية', '#a3410f', '#fff1da']];
 export const DIFFN = ['سهل', 'وسط', 'صعب', 'أسطوري'], ROUNDS = ['ربع النهائي', 'نصف النهائي', 'النهائي'];
