@@ -32,6 +32,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #bt button.dn{transform:scale(.93);filter:brightness(1.5)}#bC{width:92px;height:92px;right:0;bottom:14px;border-color:#ff5a4d;font-size:18px!important;background:#a81f1ac4!important}#bA{width:76px;height:76px;right:98px;bottom:0;border-color:#5fe08a;background:#12693ac4!important}#bB{width:70px;height:70px;right:78px;bottom:88px;border-color:#ffd23d;background:#806012c4!important}#bD{width:66px;height:66px;right:2px;bottom:124px;border-color:#6bb8ff;background:#154a86c4!important}
 /* نصوص */
 #cap{position:absolute;top:22%;left:50%;transform:translate(-50%,-8px);z-index:8;font-weight:800;font-size:30px;opacity:0;transition:.18s;text-shadow:0 3px 14px #000c;pointer-events:none;white-space:nowrap}#cap.on{opacity:1;transform:translate(-50%,0)}#cap small{display:block;font-size:15px;font-weight:600;color:var(--dim);text-align:center}
+#tag{position:absolute;left:0;top:0;z-index:3;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #0009;pointer-events:none;white-space:nowrap}#tr{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;background:#0c1328ee;padding:9px 18px 11px;border-radius:12px;text-align:center;pointer-events:none;max-width:56%}#tr b{display:block;font-size:19px;line-height:1.35}#tr span{font-size:14px;color:var(--dim)}#tr i{display:flex;gap:5px;justify-content:center;margin-top:6px}#tr u{width:22px;height:4px;border-radius:3px;background:#ffffff30}#tr u.y{background:var(--gold,#ffc23d)}#bt button.tip{animation:tip 1s infinite}@keyframes tip{50%{box-shadow:0 0 0 7px #ffc23d99}}
 #hint{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 2px);left:50%;transform:translateX(-50%);z-index:8;background:#0c1328d9;padding:6px 16px;border-radius:9px;font-size:15px;pointer-events:none;white-space:nowrap}
 #goal{position:absolute;left:0;right:0;bottom:5%;z-index:9;pointer-events:none;overflow:hidden;height:76px;direction:rtl}#goal .bar{position:absolute;inset:0;background:var(--gc);transform:translateX(110%);transition:transform .45s cubic-bezier(.2,.9,.2,1);display:flex;align-items:center;gap:22px;padding:0 7%}#goal.on .bar{transform:none}#goal .g{font-weight:800;font-size:46px;line-height:1;color:var(--gt)}#goal .n{font-weight:800;font-size:23px;color:var(--gt);line-height:1.15}#goal .n small{display:block;font-size:15px;font-weight:600;opacity:.85}
 #wipe{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:hidden;visibility:hidden}#wipe.on{visibility:visible}#wipe i{position:absolute;top:-10%;bottom:-10%;width:70%;left:-100%;transform:skewX(-18deg)}#wipe.on i{animation:wp .62s linear forwards}#wipe i:nth-child(1){background:var(--A)}#wipe i:nth-child(2){background:var(--txt);animation-delay:.05s!important}#wipe i:nth-child(3){background:var(--B);animation-delay:.1s!important}@keyframes wp{0%{left:-100%}100%{left:145%}}
@@ -59,9 +60,9 @@ input[type=text]{flex:1;min-width:150px;background:#ffffff12;border:2px solid va
 @media (max-height:430px){.sub{margin:2px 0 6px}.b{padding:7px 14px;font-size:17px;margin-top:6px}h2{font-size:21px}.tm svg{width:32px;height:28px}#set .w{gap:7px}#end .r b{font-size:42px}.st{margin:1px auto}}
 @media (max-width:700px){#bt{transform:scale(.9);transform-origin:100% 100%}#radar{width:118px;height:76px}#me{bottom:86px}}
 @media (prefers-reduced-motion:reduce){#wipe.on i{animation-duration:.01s}}
-</style>
+#me span{display:none}@media (max-height:430px){#menu h1{font-size:38px;line-height:1.35;margin:0}#menu .sub{margin:0 0 6px}#menu .b{padding-top:7px;padding-bottom:7px;margin-top:6px}#menu .ft{margin-top:6px!important}}</style>
 <script>try{var q=new URLSearchParams(location.hash.slice(1));if(q.get('k')){localStorage.setItem('mk_room',q.get('k'));if(/^[hl]$/.test(q.get('p')||''))localStorage.setItem('mk_me',q.get('p'));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
-window.__v='44ae8f54';window.__diag=function(k,m){try{fetch('https://hamoud-w-lulu.netlify.app/api/log',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({kind:k,msg:m,me:localStorage.getItem('mk_me'),ua:navigator.userAgent})})}catch(e){}};window.addEventListener('error',function(e){__diag('koora-err',(e.message||'load')+' '+(e.lineno||'')+':'+(e.colno||''));var l=document.getElementById('ldm');if(l)l.textContent='صار خطأ بفتح اللعبة: '+(e.message||'تحميل ملف')},true);</script>
+window.__v='2d35010f';window.__diag=function(k,m){try{fetch('https://hamoud-w-lulu.netlify.app/api/log',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({kind:k,msg:m,me:localStorage.getItem('mk_me'),ua:navigator.userAgent})})}catch(e){}};window.addEventListener('error',function(e){__diag('koora-err',(e.message||'load')+' '+(e.lineno||'')+':'+(e.colno||''));var l=document.getElementById('ldm');if(l)l.textContent='صار خطأ بفتح اللعبة: '+(e.message||'تحميل ملف')},true);</script>
 </head><body><div id="app">
 <canvas id="c"></canvas>
 <div id="hud" class="hide">
@@ -69,7 +70,7 @@ window.__v='44ae8f54';window.__diag=function(k,m){try{fetch('https://hamoud-w-lu
  <div id="duo" class="hide"><span id="duot">التفاهم</span><i><b></b></i></div><div id="pens" class="hide"></div>
  <canvas id="radar" width="300" height="194"></canvas><div id="me"><span></span><i><b></b></i></div><div id="pw" class="hide"><b></b></div>
  <div id="ctl"><div id="lz"></div><div id="joy"><i></i></div><div id="bt"><button id="bD">سرعة</button><button id="bB"></button><button id="bA"></button><button id="bC"></button></div></div>
- <div id="hint" class="hide"></div>
+ <div id="hint" class="hide"></div><div id="tr" class="hide"></div><div id="tag"></div>
 </div>
 <div id="cap"></div><div id="goal"><div class="bar"><div class="g">جووول</div><div class="n"></div></div></div>
 <div id="intro" class="hide"><div class="v"></div></div><div id="rep" class="hide">إعادة<small>المس الشاشة للتخطي</small></div>
@@ -77,4 +78,4 @@ window.__v='44ae8f54';window.__diag=function(k,m){try{fetch('https://hamoud-w-lu
 <div id="top" class="hide"><span id="ping"></span><button class="ic" id="mu" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12" id="muw"/></svg></button><button class="ic" id="ps" aria-label="توقيف"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
 <div id="menu" class="sc hide"></div><div id="set" class="sc hide"></div><div id="end" class="sc hide"></div><div id="pop" class="pop hide"></div>
 <div id="ld" class="sc"><div><h1>كلاسيكو</h1><p class="sub" id="ldm">عم نجهّز الملعب</p><i><b></b></i></div></div>
-</div><script src="supabase.js"></script><script src="game.js?v=44ae8f54"></script></body></html>
+</div><script src="supabase.js"></script><script src="game.js?v=2d35010f"></script></body></html>

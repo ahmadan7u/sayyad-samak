@@ -18,8 +18,8 @@ void main(){ vec2 p=vP.xz,a=abs(p); vec3 v=cameraPosition-vP; float dist=length(
   float w=.062,fw=max(fwidth(vP.x),fwidth(vP.z)*.8)*.7; float L=1.-smoothstep(w-fw*.4,w+fw,ln); L*=min(1.,w*2.4/max(fw,.06)); if(a.x>52.63||a.y>34.13)L=0.;
   vec3 g=texture(uG,p*.42).rgb; vec3 gb=texture(uG,p*.021).rgb; vec3 gc=texture(uG,p*.09+.3).rgb; float near=clamp(1.-dist/70.,0.,1.);
   float st=step(.5,fract(p.x/10.5+.25)); float dir=st*2.-1.; float sh=dir*(.10+.12*v.z*sign(1.)+.05*v.x);
-  float inp=smoothstep(56.2,56.,a.x)*smoothstep(37.4,37.2,a.y); vec3 c=mix(vec3(.026,.088,.021),vec3(.046,.135,.030),.5+sh*2.1*inp); 
-  c*=.80+.40*gb.g; c*=mix(1.,.45+1.1*g.r,.30+.62*near); c*=.86+.28*gc.g; float wear=smoothstep(7.,0.,length((a-vec2(50.,0.))*vec2(1.,.75)))*.45+smoothstep(3.5,0.,length(p))*.2; c=mix(c,vec3(.15,.145,.055)*(.5+.8*g.r),wear*gb.b*1.15);
+  float inp=smoothstep(56.2,56.,a.x)*smoothstep(37.4,37.2,a.y); vec3 c=mix(vec3(.031,.074,.020),vec3(.050,.106,.028),.5+sh*1.9*inp); 
+  c*=.80+.40*gb.g; c*=mix(1.,.35+1.3*g.r,.42+.55*near); c*=.86+.28*gc.g; float wear=smoothstep(7.,0.,length((a-vec2(50.,0.))*vec2(1.,.75)))*.45+smoothstep(3.5,0.,length(p))*.2; c=mix(c,vec3(.15,.145,.055)*(.5+.8*g.r),wear*gb.b*1.15);
   float pool=.80+.30*exp(-dot(p*vec2(.9,1.2),p*vec2(.9,1.2))/3400.); c*=pool*1.55*vec3(1.02,1.,.92);
   c=mix(c,vec3(.80,.84,.78)*(.72+.45*g.r),L*.93); float gl=pow(1.-max(v.y,0.),5.); c+=vec3(.10,.13,.12)*gl*.55;
   float edge=smoothstep(57.6,60.,a.x)+smoothstep(39.2,41.5,a.y); c=mix(c,vec3(.012,.018,.026),clamp(edge,0.,1.)); o=vec4(tone(c),1.); }` })); pitch.renderOrder = 0; scene.add(pitch);

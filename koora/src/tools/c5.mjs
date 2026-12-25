@@ -1,0 +1,2 @@
+// شريط لعب: 12 لقطة خلال ثواني
+export default async({p,T,shot,wait})=>{await p.evaluate(()=>{Object.assign(__k.cfg,{mode:'solo',diff:1});__k.cfg.t.h=0;__k.begin(__k.plan(),true);__k.M.intro=95});await T(5);await p.evaluate(()=>{const s=__k.M.sim;s.setup('kickoff',0,0,0)});await T(20);await p.evaluate(()=>__k.emit('P',.1));await T(200);await wait(900);for(let i=0;i<12;i++){await p.evaluate(i=>{const M=__k.M,s=M.sim,h=s.H[0],d=s.dir[0];__k.inp.x=s.own===h.c?d:0;__k.inp.z=s.own===h.c?.4:0;if(i%4===3)__k.emit('P',.1)},i);await T(12);await shot('f'+i)}}
