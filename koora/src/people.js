@@ -1,0 +1,182 @@
+// اللاعبين: هيكل عظمي محسوب عالمعالج، ورسم كل اللاعبين بدفعات قليلة (instancing)
+import * as THREE from 'three';
+import { cad } from './sim.js';
+export const LIGHTS = [[-62, 44, 58], [62, 44, 58], [-62, 44, -58], [62, 44, -58]];
+export const COMMON = `
+precision highp float;
+uniform float uExp;
+vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+`;
+export const U = { uExp: { value: 1.0 }, uTime: { value: 0 } };
+const TW = 82, NB = 22;
+let P, A, pb, ab; const CL = {}; const IDX = {};
+const SW = {};
+export async function loadPeople(base, tick = () => {}) {
+  const j = async u => { const r = await fetch(base + u + '?v=' + (window.__v || '')); if (!r.ok) throw new Error(u); tick(); return r; };
+  const tl = new THREE.TextureLoader(); const tx = u => new Promise((ok, no) => tl.load(base + u + '?v=' + (window.__v || ''), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; tick(); ok(t); }, undefined, no));
+  let T; [P, pb, A, ab, ...T] = await Promise.all([j('people.json').then(r => r.json()), j('people.bin').then(r => r.arrayBuffer()), j('anim.json').then(r => r.json()), j('anim.bin').then(r => r.arrayBuffer()), tx('m.webp'), tx('f.webp'), tx('mh.webp'), tx('fh.webp')]);
+  P.tex = { m: T[0], f: T[1], mh: T[2], fh: T[3] };
+  P.bones.forEach((b, i) => IDX[b] = i); P.bones.forEach((b, i) => SW[i] = IDX[b.endsWith('_l') ? b.slice(0, -1) + 'r' : b.endsWith('_r') ? b.slice(0, -1) + 'l' : b]);
+  for (const n in A) {
+    const [o, f, loop, ev] = A[n], a = new Int16Array(ab, o, f * 91), d = new Float32Array(f * 91); for (let i = 0; i < d.length; i++) d[i] = i % 91 < 3 ? a[i] / 8000 : a[i] / 32767;
+    CL[n] = { n, f, loop: !!loop, ev, d, dur: (loop ? f : f - 1) / 30 };
+    const m = new Float32Array(d.length); for (let k = 0; k < f; k++) { const b = k * 91; m[b] = -d[b]; m[b + 1] = d[b + 1]; m[b + 2] = d[b + 2]; for (let i = 0; i < NB; i++) { const s = b + 3 + SW[i] * 4, t = b + 3 + i * 4; m[t] = d[s]; m[t + 1] = -d[s + 1]; m[t + 2] = -d[s + 2]; m[t + 3] = d[s + 3]; } }
+    CL[n + 'M'] = { n: n + 'M', f, loop: !!loop, ev, d: m, dur: CL[n].dur };
+  }
+  for (const g of 'mf') { const h = P[g].heads; P[g].off = P.parents.map((p, i) => p < 0 ? h[i] : [h[i][0] - h[p][0], h[i][1] - h[p][1], h[i][2] - h[p][2]]); P[g].leg = h[IDX.pelvis][1] / .94234; // طول الحوض اللي انعملت عليه الحركات
+    }
+  return P;
+}
+export const clips = CL, bones = IDX, info = () => P;
+// ---------- مشغّل الحركة ----------
+const UP = new Set(['spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']);
+const tmp = new Float32Array(91), W = new Float32Array(NB * 4), HP = new Float32Array(NB * 3);
+function sample(c, t, out) {
+  let f = t * 30; if (c.loop) { f %= c.f; if (f < 0) f += c.f; } else f = Math.max(0, Math.min(c.f - 1, f));
+  const i = Math.floor(f), k = f - i, j = c.loop ? (i + 1) % c.f : Math.min(c.f - 1, i + 1), a = i * 91, b = j * 91, d = c.d; for (let q = 0; q < 91; q++) out[q] = d[a + q] + (d[b + q] - d[a + q]) * k;
+}
+function mix(o, s, w, mask) {
+  if (w <= 0) return; if (!mask) for (let q = 0; q < 3; q++) o[q] += (s[q] - o[q]) * w;
+  for (let i = 0; i < NB; i++) { if (mask && !mask[i]) continue; const b = 3 + i * 4; const dt = o[b] * s[b] + o[b + 1] * s[b + 1] + o[b + 2] * s[b + 2] + o[b + 3] * s[b + 3], g = dt < 0 ? -w : w; for (let q = 0; q < 4; q++) o[b + q] = o[b + q] * (1 - w) + s[b + q] * g; }
+}
+function norm(o) { for (let i = 0; i < NB; i++) { const b = 3 + i * 4, l = 1 / (Math.hypot(o[b], o[b + 1], o[b + 2], o[b + 3]) || 1); o[b] *= l; o[b + 1] *= l; o[b + 2] *= l; o[b + 3] *= l; } }
+function rotLocal(o, i, ax, a) { const b = 3 + i * 4, s = Math.sin(a / 2), w = Math.cos(a / 2), x = ax === 0 ? s : 0, y = ax === 1 ? s : 0, z = ax === 2 ? s : 0, X = o[b], Y = o[b + 1], Z = o[b + 2], Q = o[b + 3]; o[b] = w * X + x * Q + y * Z - z * Y; o[b + 1] = w * Y - x * Z + y * Q + z * X; o[b + 2] = w * Z + x * Y - y * X + z * Q; o[b + 3] = w * Q - x * X - y * Y - z * Z; }
+let MASK = null; const OFF = [0, .18, 0, .80, 0, 0]; // حتى تتقدّم نفس الرجل بالمشي والهرولة والركض بنفس اللحظة
+export class Anim {
+  constructor(k, scale = 1) { this.k = k; this.scale = scale; this.o = new Float32Array(91); this.ph = Math.random(); this.idt = Math.random() * 3; this.w = [1, 0, 0, 0, 0, 0]; this.act = null; this.aw = 0; this.at = 0; this.old = null; this.ow = 0; this.lean = 0; this.pitch = 0; this.look = 0; this.up = 0; this.upc = null; this.bones = new Float32Array(NB * 12); this.joint = new Float32Array(NB * 3); this.lv = 0; if (!MASK) MASK = P.bones.map(b => UP.has(b)); }
+  // st: x,y,z,h (اتجاه), vx,vz, act (اسم الحركة), at (وقتها), up (حركة للجزء العلوي), look (زاوية الراس)
+  update(st, dt) {
+    const o = this.o, sp = Math.hypot(st.vx, st.vz), s = Math.sin(st.h), c = Math.cos(st.h), fw = st.vx * s + st.vz * c, sd = st.vx * c - st.vz * s; // sd: يسار اللاعب +
+    const k = 1 - Math.exp(-dt * 11), g = this.w; let tw = [0, 0, 0, 0, 0, 0];
+    const lat = sp > .5 ? Math.abs(sd) / sp : 0, back = fw < -.35 * sp && sp > .5;
+    if (sp < .35) tw[0] = 1; else if (lat > .72 && sp < 5.2) { tw[sd > 0 ? 4 : 5] = Math.min(1, sp / 1.6); tw[0] = 1 - Math.min(1, sp / 1.6); }
+    else if (sp < 1.7) { const q = (sp - .35) / 1.35; tw[0] = 1 - q; tw[1] = q; } else if (sp < 3.6) { const q = (sp - 1.7) / 1.9; tw[1] = 1 - q; tw[2] = q; } else { const q = Math.min(1, (sp - 3.6) / 2.6); tw[2] = 1 - q; tw[3] = q; }
+    let tot = 0; for (let i = 0; i < 6; i++) { g[i] += (tw[i] - g[i]) * k; tot += g[i]; }
+    // إيقاع الخطوة: دورة وحدة لكل الحركات حتى تضل القدمين متزامنة
+    this.ph += (back ? -1 : 1) * dt * cad(sp) * (sp > .2 ? 1 : 0); if (st.gp >= 0 && sp > .6) { let q = st.gp - this.ph; q -= Math.round(q); this.ph += q * Math.min(1, dt * 15); } this.ph -= Math.floor(this.ph); this.idt += dt;
+    let first = true, acc = 0; const L = [CL.idle, CL.walk, CL.jog, CL.run, CL.side, CL.sideM];
+    for (let i = 0; i < 6; i++) { const w = g[i] / tot; if (w < .01) continue; sample(st.idle && i === 0 ? CL[st.idle] : L[i], i ? ((this.ph + OFF[i]) % 1) * L[i].dur : this.idt, tmp); acc += w; if (first) { o.set(tmp); first = false; } else mix(o, tmp, w / acc); }
+    // حركة فوق الحركة
+    if (st.act !== (this.act && this.act.n)) { if (this.act && this.aw > .05) { this.old = this.act; this.ot = this.at; this.ow = this.aw; } this.act = st.act ? CL[st.act] : null; if (this.act) this.aw = 0; else this.aw = 0; }
+    if (this.old) { this.ow -= dt * 5; if (this.ow <= 0) this.old = null; else { sample(this.old, this.ot += dt, tmp); mix(o, tmp, Math.min(1, this.ow)); } }
+    if (this.act) { this.at = st.at || 0; const a = this.act, end = a.loop ? 1 : Math.min(1, Math.max(0, (a.dur + .02 - this.at) / .2)); this.aw = Math.min(1, this.aw + dt * (st.snap ? 60 : 13)); sample(a, this.at, tmp); mix(o, tmp, this.aw * (a.n[0] === 'f' ? 1 : end)); if (!a.loop && a.n[0] !== 'f') this.aw = Math.min(this.aw, Math.max(end, .001)); }
+    if (st.up) this.upc = CL[st.up]; this.up += ((st.up ? 1 : 0) - this.up) * (1 - Math.exp(-dt * 9)); if (this.up > .02 && this.upc) { sample(this.upc, this.idt, tmp); mix(o, tmp, this.up * .92, MASK); }
+    norm(o);
+    // ميلان الجسم مع اللفّة والتسارع
+    const ac = dt > 0 ? (sp - this.lv) / dt : 0; this.lv = sp; const free = 1 - this.aw * (this.act ? 1 : 0); const dh = this.ph0 === undefined ? 0 : Math.atan2(Math.sin(st.h - this.ph0), Math.cos(st.h - this.ph0)) / Math.max(dt, .004); this.ph0 = st.h;
+    const kl = 1 - Math.exp(-dt * 7); this.lean += (Math.max(-.38, Math.min(.38, -dh * sp * .012)) - this.lean) * kl; this.pitch += (Math.max(-.16, Math.min(.2, ac * .016 + sp * .009)) - this.pitch) * kl;
+    const lk = Math.max(-1.15, Math.min(1.15, st.look || 0)); this.look += (lk - this.look) * (1 - Math.exp(-dt * 8)); if (free > .1 || st.lookAlways) { rotLocal(o, IDX.head, 1, this.look * .55); rotLocal(o, IDX.neck_01, 1, this.look * .3); rotLocal(o, IDX.spine_03, 1, this.look * .15); }
+    if (st.nod) { rotLocal(o, IDX.head, 0, st.nod * .5); rotLocal(o, IDX.spine_02, 0, st.nod * .5); rotLocal(o, IDX.spine_01, 0, st.nod * .3); }
+    if (st.sk) { // مهارة: رجل بتلف حوالين الكورة والدراعين مفتوحين
+      const u = st.sku, w = Math.sin(Math.min(1, u * 1.15) * Math.PI), m = st.sk === 'stepM' ? -1 : 1, L = m > 0 ? '_l' : '_r', R = m > 0 ? '_r' : '_l';
+      if (st.sk === 'spin') { rotLocal(o, IDX.thigh_r, 0, -.55 * w); rotLocal(o, IDX.calf_r, 0, .8 * w); } else if (st.sk === 'drag') { rotLocal(o, IDX.thigh_r, 0, -.7 * w); rotLocal(o, IDX.calf_r, 0, .5 * w); } else { const q = Math.sin(Math.min(1, u * 1.8) * Math.PI); rotLocal(o, IDX['thigh' + L], 0, -.6 * q); rotLocal(o, IDX['thigh' + L], 2, .5 * m * Math.sin(Math.min(1, u * 1.8) * 6.283)); rotLocal(o, IDX.spine_02, 2, -.22 * m * q); }
+      rotLocal(o, IDX.upperarm_l, 2, .5 * w); rotLocal(o, IDX.upperarm_r, 2, -.5 * w); rotLocal(o, IDX.spine_01, 0, .16 * w);
+    }
+    this.solve(st, free);
+  }
+  solve(st, free = 1) {
+    const o = this.o, off = P[this.k].off, hd = P[this.k].heads, sc = this.scale, par = P.parents, B = this.bones, J = this.joint;
+    // جذر: اتجاه + ميلان
+    const l = this.lean * free, p = this.pitch * free, sh = Math.sin(st.h / 2), ch = Math.cos(st.h / 2), sl = Math.sin(l / 2), cl = Math.cos(l / 2), sp = Math.sin(p / 2), cp = Math.cos(p / 2);
+    let ax = sp * cl, ay = sp * -sl * 0, az = cp * sl, aw = cp * cl; const n = 1 / Math.hypot(ax, ay, az, aw); ax *= n; az *= n; aw *= n; // pitch*roll تقريباً
+    const rx = ch * ax + sh * az, ry = ch * ay + sh * aw, rz = ch * az - sh * ax, rw = ch * aw - sh * ay;
+    for (let i = 0; i < NB; i++) {
+      const b = 3 + i * 4, x = o[b], y = o[b + 1], z = o[b + 2], w = o[b + 3], pi = par[i], q = i * 4; let X, Y, Z, Q, px, py, pz, ox, oy, oz;
+      if (pi < 0) { X = rx; Y = ry; Z = rz; Q = rw; px = st.x; py = st.y || 0; pz = st.z; ox = o[0] * sc; oy = o[1] * P[this.k].leg * sc; oz = o[2] * sc; } else { const r = pi * 4; X = W[r]; Y = W[r + 1]; Z = W[r + 2]; Q = W[r + 3]; px = HP[pi * 3]; py = HP[pi * 3 + 1]; pz = HP[pi * 3 + 2]; const f = off[i]; ox = f[0] * sc; oy = f[1] * sc; oz = f[2] * sc; }
+      const tx = 2 * (Y * oz - Z * oy), ty = 2 * (Z * ox - X * oz), tz = 2 * (X * oy - Y * ox); px += ox + Q * tx + Y * tz - Z * ty; py += oy + Q * ty + Z * tx - X * tz; pz += oz + Q * tz + X * ty - Y * tx; HP[i * 3] = J[i * 3] = px; HP[i * 3 + 1] = J[i * 3 + 1] = py; HP[i * 3 + 2] = J[i * 3 + 2] = pz;
+      const a = Q * x + X * w + Y * z - Z * y, bb = Q * y - X * z + Y * w + Z * x, cc = Q * z + X * y - Y * x + Z * w, d = Q * w - X * x - Y * y - Z * z; W[q] = a; W[q + 1] = bb; W[q + 2] = cc; W[q + 3] = d;
+      const h = hd[i], m = i * 12, m00 = (1 - 2 * (bb * bb + cc * cc)) * sc, m01 = 2 * (a * bb - cc * d) * sc, m02 = 2 * (a * cc + bb * d) * sc, m10 = 2 * (a * bb + cc * d) * sc, m11 = (1 - 2 * (a * a + cc * cc)) * sc, m12 = 2 * (bb * cc - a * d) * sc, m20 = 2 * (a * cc - bb * d) * sc, m21 = 2 * (bb * cc + a * d) * sc, m22 = (1 - 2 * (a * a + bb * bb)) * sc;
+      B[m] = m00; B[m + 1] = m01; B[m + 2] = m02; B[m + 3] = px - (m00 * h[0] + m01 * h[1] + m02 * h[2]); B[m + 4] = m10; B[m + 5] = m11; B[m + 6] = m12; B[m + 7] = py - (m10 * h[0] + m11 * h[1] + m12 * h[2]); B[m + 8] = m20; B[m + 9] = m21; B[m + 10] = m22; B[m + 11] = pz - (m20 * h[0] + m21 * h[1] + m22 * h[2]);
+    }
+  }
+}
+// ---------- الرسم ----------
+const VS = `
+precision highp sampler2D;
+uniform sampler2D uB; in float row; in float part; in vec4 bj; in vec4 bw;
+vec4 B(int x){return texelFetch(uB,ivec2(x,int(row+.5)),0);}
+void skin(out vec3 wp,out vec3 wn){
+  vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.); for(int i=0;i<4;i++){float w=bw[i]; if(w<.0005)continue; int j=int(bj[i]+.5)*3; a+=B(j)*w; b+=B(j+1)*w; c+=B(j+2)*w;}
+  vec4 p=vec4(position*2.0479375,1.); wp=vec3(dot(a,p),dot(b,p),dot(c,p)); wn=vec3(dot(a.xyz,normal),dot(b.xyz,normal),dot(c.xyz,normal));
+}`;
+export const LIT = `
+vec3 lit(vec3 n,vec3 v,float wrap){ // إضاءة استاد ليلي: أربع أبراج + ارتداد من العشب
+  vec3 r=mix(vec3(.13,.20,.10),vec3(.36,.42,.54),n.y*.5+.5);
+  float a=max(0.,(dot(n,vec3(-.53,.62,.58))+wrap)/(1.+wrap)),b=max(0.,(dot(n,vec3(.53,.62,.58))+wrap)/(1.+wrap)),c=max(0.,(dot(n,vec3(-.53,.62,-.58))+wrap)/(1.+wrap)),d=max(0.,(dot(n,vec3(.53,.62,-.58))+wrap)/(1.+wrap));
+  return r+vec3(1.,.97,.90)*(a*.62+b*.48+c*.40+d*.46);
+}`;
+export class Squad {
+  constructor(scene, max, shadows = 2) {
+    this.max = max; this.data = new Float32Array(TW * max * 4); const t = this.tex = new THREE.DataTexture(this.data, TW, max, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+    this.kit = document.createElement('canvas'); this.kit.width = 1024; this.kit.height = 1024; this.kt = new THREE.CanvasTexture(this.kit); this.kt.flipY = false; this.kt.anisotropy = 4;
+    this.people = []; this.group = new THREE.Group(); scene.add(this.group); this.batches = {}; this.shadowN = shadows; this.sh = [];
+    this.uni = { uB: { value: t }, uKit: { value: this.kt }, uExp: U.uExp, uM: { value: new THREE.Vector4() } };
+  }
+  batch(k, name, lod, only) {
+    const id = k + name + lod + (only ? 'S' : ''); if (this.batches[id]) return this.batches[id];
+    const [vo, vn, io, n] = P[k].meshes[name + '_' + lod], ib = new THREE.InterleavedBuffer(new Int16Array(pb, vo, vn * 12), 12), g = new THREE.InstancedBufferGeometry(); const u8 = new THREE.InterleavedBuffer(new Uint8Array(pb, vo, vn * 24), 24), i8 = new THREE.InterleavedBuffer(new Int8Array(pb, vo, vn * 24), 24), u16 = new THREE.InterleavedBuffer(new Uint16Array(pb, vo, vn * 12), 12);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0, true)); g.setAttribute('part', new THREE.InterleavedBufferAttribute(u8, 1, 6, false)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(i8, 3, 8, true)); g.setAttribute('uv', new THREE.InterleavedBufferAttribute(u16, 2, 6, true)); g.setAttribute('bj', new THREE.InterleavedBufferAttribute(u8, 4, 16, false)); g.setAttribute('bw', new THREE.InterleavedBufferAttribute(u8, 4, 20, true));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(pb, io, n), 1)); const row = new THREE.InstancedBufferAttribute(new Float32Array(this.max), 1); row.setUsage(THREE.DynamicDrawUsage); g.setAttribute('row', row); g.instanceCount = 0;
+    const hair = name !== 'body', m = new THREE.Mesh(g, this.mat(k, hair)); m.frustumCulled = false; m.renderOrder = 5; this.group.add(m); const o = { g, row, m, n: 0, sh: [], only }; if (only) this.group.remove(m);
+    if (only) for (let i = 0; i < this.shadowN; i++) { const s = new THREE.Mesh(g, this.smat(i)); s.frustumCulled = false; s.renderOrder = 2; this.group.add(s); o.sh.push(s); }
+    return this.batches[id] = o;
+  }
+  smat(i) {
+    return this.sh[i] || (this.sh[i] = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...this.uni, uL: { value: new THREE.Vector3(...LIGHTS[i]) } }, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1 << i, stencilFuncMask: 1 << i, stencilWriteMask: 1 << i, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide,
+      vertexShader: 'uniform vec3 uL;' + VS + 'void main(){vec3 p,n;skin(p,n);p.y=max(p.y,0.);vec3 q=uL+(p-uL)*(uL.y/(uL.y-p.y));q.y=.015;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}', fragmentShader: 'precision mediump float;out vec4 o;void main(){o=vec4(0.,.015,.01,' + (this.shadowN > 2 ? '.24' : '.34') + ');}' }));
+  }
+  mat(k, hair) {
+    const h = P[k]; return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: hair ? THREE.DoubleSide : THREE.FrontSide, uniforms: { ...this.uni, uT: { value: P.tex[k + (hair ? 'h' : '')] }, uD: { value: new THREE.Vector4(h.knee, h.short, h.top, h.sleeve) }, uE: { value: new THREE.Vector4(h.wrist, h.ankle, h.hem, h.height) } },
+      vertexShader: VS + `out vec2 vU;out vec3 vN;out vec3 vR;out vec3 vP;out vec3 vRn;flat out int vPart;flat out int vRow;void main(){vec3 p,n;skin(p,n);vU=uv;vN=n;vP=p;vR=position*2.0479375;vRn=normal;vPart=int(part+.5);vRow=int(row+.5);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader: COMMON + LIT + `precision highp sampler2D;uniform sampler2D uB,uT,uKit;uniform vec4 uD,uE;in vec2 vU;in vec3 vN,vR,vP,vRn;flat in int vPart,vRow;out vec4 o;
+vec4 I(int i){return texelFetch(uB,ivec2(66+i,vRow),0);}
+float st(float x){float w=fwidth(x)*.75+1e-4;return smoothstep(.5-w,.5+w,abs(fract(x)-.5)*2.);}
+float ed(float a,float x){float w=fwidth(x)+1e-4;return smoothstep(a-w,a+w,x);}
+void main(){
+  vec4 t=texture(uT,vU); vec3 c; float sp=.04,gl=18.,wrap=.25; vec4 A=I(0),Bc=I(1); // A: لون أول+نقشة، B: لون تاني+رقم
+  int pat=int(A.w+.5); bool gk=I(2).w>.5;
+  ${hair ? `if(t.a<.42)discard; c=I(6).rgb*(.35+1.5*t.r*t.r); sp=.16;gl=26.;wrap=.35;` : `
+  if(vPart==0){ vec4 S=I(5); c=t.rgb*S.rgb; c=mix(c,I(6).rgb*.6,(1.-t.a)*S.w); float leg=step(abs(vR.x),.45)*step(vR.y,uD.x-.035);
+    if(leg>.5){ c=I(3).rgb*(.90+.10*sin(vR.y*900.)); float b=ed(uD.x-.075,vR.y); c=mix(c,Bc.rgb,b*.9); } else if(gk&&abs(vR.x)>uD.w-.06){ c=abs(vR.x)>uE.x-.05?vec3(.9,.92,.95):A.rgb*.92; } else {sp=.09;gl=22.;wrap=.42;} }
+  else if(vPart==1){ vec3 a=A.rgb,b=Bc.rgb; float m=0.; vec2 q=vR.xy; float body=1.-ed(uD.w-.16,abs(q.x));
+    if(pat==1)m=st(q.x*7.2+.0); else if(pat==2)m=st(q.y*6.)*body; else if(pat==3){float s=q.y-uD.z+.33-q.x*1.05;m=ed(-.062,s)*(1.-ed(.062,s))*body;} else if(pat==4)m=ed(0.,q.x); else if(pat==5)m=st(q.x*24.)*.55*body; else if(pat==6){ vec2 g=vec2(q.x,q.y-uD.z+.30)*64.; vec2 cc=abs(mod(floor(g)+vec2(7.,0.),14.)-7.); float yy=abs(floor(g.y)); float d=cc.x+yy; float on=(d<2.||(d>3.&&d<5.)||(d>6.&&d<8.)||(abs(yy-7.)<.6&&mod(floor(g.x),2.)<1.))?1.:0.; m=on*step(yy,7.6)*body; } else if(pat==7)m=ed(uD.z-.20,q.y);
+    float slv=ed(uD.w-.028,abs(q.x))+(1.-ed(uE.z+.014,q.y)); c=mix(a,b,clamp(m+slv,0.,1.)); 
+    // رقم واسم
+    float id=Bc.w; vec2 cell=vec2(mod(id,8.),floor(id/8.)); vec4 NC=I(4); float bk=step(vRn.z,-.15),fr=step(.15,vRn.z);
+    vec2 nu=vec2(-q.x/.25+.5,(uD.z-.165-q.y)/.26); vec2 fu=vec2((q.x-.0)/.13+.5,(uD.z-.20-q.y)/.135); vec2 mu=vec2(-q.x/.31+.5,(uD.z-.075-q.y)/.078);
+    vec2 e=vec2(.004,.004); float al=0.;
+    vec2 dx=dFdx(q),dy=dFdy(q);
+    if(bk>.5&&all(greaterThan(nu,vec2(0.)))&&all(lessThan(nu,vec2(1.))))al=textureGrad(uKit,(cell+nu)/vec2(8.,8.),dx*.5,dy*.5).a;
+    if(fr>.5&&pat!=6&&all(greaterThan(fu,vec2(0.)))&&all(lessThan(fu,vec2(1.))))al=textureGrad(uKit,(cell+fu)/vec2(8.,8.),dx,dy).a;
+    if(bk>.5&&all(greaterThan(mu,vec2(0.)))&&all(lessThan(mu,vec2(1.))))al=textureGrad(uKit,vec2(mod(id,4.)*.25+mu.x*.25,.5+(floor(id/4.)+mu.y)/16.),dx*.4,dy*.8).a;
+    c=mix(c,NC.rgb,al); c*=t.r*1.55; sp=.05;gl=12.; }
+  else if(vPart==2){ c=I(2).rgb; float sd=ed(.90,abs(vRn.x)); c=mix(c,Bc.rgb,sd*.85); c*=t.r*1.55; }
+  else if(vPart==3){ c=t.rgb*mix(I(7).rgb,vec3(1.),0.)*1.1; if(vR.y>uE.y-.02)c=I(3).rgb*(.90+.10*sin(vR.y*900.)); else {sp=.3;gl=40.;} }
+  else { if(vPart==5&&t.a<.4)discard; c=t.rgb; if(vPart==5)c*=I(6).rgb*2.; else {sp=.5;gl=90.;} }`}
+  vec3 n=normalize(vN); ${hair ? '' : ''} vec3 v=normalize(cameraPosition-vP); if(dot(n,v)<0.&&${hair})n=-n;
+  vec3 l=lit(n,v,wrap); float ao=smoothstep(-.05,.5,vP.y)*.3+.7; vec3 h1=normalize(v+vec3(-.53,.62,.58)),h2=normalize(v+vec3(.53,.62,-.58)); float s=(pow(max(0.,dot(n,h1)),gl)+pow(max(0.,dot(n,h2)),gl))*sp; float rim=pow(1.-max(0.,dot(n,v)),3.)*.22*max(0.,n.y*.5+.6);
+  c=c*l*ao+s*vec3(1.,.96,.9)+rim*(c+.08); c=mix(c,I(8).rgb,I(8).w); o=vec4(tone(c),1.); }` });
+  }
+  // معلومات اللاعب: ألوان وشكل
+  add(p) { p.row = this.people.length; p.an = new Anim(p.k, p.scale || 1); this.people.push(p); this.paint(p); return p; }
+  clear() { this.people.length = 0; }
+  paint(p) {
+    const lin = c => { const q = new THREE.Color(c); return [q.r, q.g, q.b]; }, b = (p.row * TW + 66) * 4, S = (i, c, w) => { this.data.set(typeof c === 'string' ? lin(c) : c, b + i * 4); this.data[b + i * 4 + 3] = w; };
+    const K = p.kit; S(0, K.a, K.p); S(1, K.b, p.row % 32); S(2, K.s, p.gk ? 1 : 0); S(3, K.o, 0); S(4, K.n, 0); S(5, p.skin, p.beard || 0); S(6, p.hc, 0); S(7, K.shoe || '#ffffff', 0); S(8, [0, 0, 0], 0);
+  }
+  names(font) {
+    const x = this.kit.getContext('2d'); x.clearRect(0, 0, 1024, 1024); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+    for (const p of this.people) { const i = p.row % 32, cx = i % 8 * 128, cy = (i >> 3) * 128; x.font = `800 ${p.num > 9 ? 104 : 118}px ${font}`; x.save(); x.translate(cx + 64, cy + 70); x.scale(p.num > 9 ? .92 : 1, 1); x.fillText(p.num, 0, 0); x.restore(); const nx = i % 4 * 256, ny = 512 + (i >> 2) * 64; x.font = `800 46px ${font}`; x.fillText(p.name, nx + 128, ny + 33, 240); }
+    this.kt.needsUpdate = true;
+  }
+  draw(cam, hiDist = 16, midDist = 90) {
+    for (const i in this.batches) this.batches[i].n = 0; const put = (k, n, l, r, s) => { const b = this.batch(k, n, l, s); b.row.array[b.n++] = r; };
+    for (const p of this.people) {
+      if (p.hide) continue; this.data.set(p.an.bones, p.row * TW * 4); const j = p.an.joint, d = Math.hypot(j[0] - cam.x, j[1] - cam.y, j[2] - cam.z), l = d < hiDist ? 'hi' : d < midDist ? 'mid' : 'low'; put(p.k, 'body', l, p.row); if (p.hair) put(p.k, p.hair, l, p.row);
+      p.lod = l; if (this.shadowN) { put(p.k, 'body', d < hiDist ? 'mid' : 'low', p.row, true); if (p.hair) put(p.k, p.hair, 'low', p.row, true); }
+    }
+    for (const i in this.batches) { const b = this.batches[i]; b.g.instanceCount = b.n; b.m.visible = b.n > 0; b.row.needsUpdate = b.n > 0; for (const s of b.sh) s.visible = b.n > 0; }
+    this.tex.needsUpdate = true;
+  }
+}
+export const bake = p => p.an.bones;

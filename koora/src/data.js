@@ -1,0 +1,24 @@
+// الفرق والأسماء
+export const TEAMS = [
+  { id: 'gaza', name: 'غزة', k: { a: '#1450c8', b: '#ffffff', p: 6, s: '#0c2f82', o: '#1450c8', n: '#ffffff' }, fan: ['#1450c8', '#f4f6ff'], say: 'موج البحر' },
+  { id: 'jericho', name: 'أريحا', k: { a: '#e8357f', b: '#ffffff', p: 1, s: '#ffffff', o: '#e8357f', n: '#1b1033' }, fan: ['#e8357f', '#fff0f6'], say: 'مدينة القمر' },
+  { id: 'jaffa', name: 'يافا', k: { a: '#f4700f', b: '#fff6e6', p: 7, s: '#1b1b26', o: '#f4700f', n: '#1b1b26' }, fan: ['#f4700f', '#fff3dd'], say: 'البرتقالة' },
+  { id: 'quds', name: 'القدس', k: { a: '#f2b81c', b: '#15151d', p: 3, s: '#15151d', o: '#f2b81c', n: '#15151d' }, fan: ['#f2b81c', '#1a1a22'], say: 'القبة الذهبية' },
+  { id: 'nablus', name: 'نابلس', k: { a: '#c4172a', b: '#ffffff', p: 2, s: '#ffffff', o: '#c4172a', n: '#10121c' }, fan: ['#c4172a', '#ffffff'], say: 'جبل النار' },
+  { id: 'amman', name: 'عمّان', k: { a: '#f5f5f2', b: '#0e6b46', p: 5, s: '#0e6b46', o: '#f5f5f2', n: '#0e6b46' }, fan: ['#0e8a58', '#f5f5f2'], say: 'السبع جبال' },
+  { id: 'beirut', name: 'بيروت', k: { a: '#0f8f8a', b: '#0b1f3f', p: 4, s: '#0b1f3f', o: '#0f8f8a', n: '#ffffff' }, fan: ['#12a39d', '#0b1f3f'], say: 'ست الدنيا' },
+  { id: 'sham', name: 'الشام', k: { a: '#5a1836', b: '#ecd9a8', p: 6, s: '#ecd9a8', o: '#5a1836', n: '#ecd9a8' }, fan: ['#7a2048', '#ecd9a8'], say: 'الياسمين' }];
+export const GKK = [{ a: '#c8f02c', b: '#12240a', p: 0, s: '#12240a', o: '#c8f02c', n: '#12240a' }, { a: '#22d3ee', b: '#06222b', p: 0, s: '#06222b', o: '#22d3ee', n: '#06222b' }];
+const MN = ['سامي', 'خالد', 'عمر', 'يزن', 'كرم', 'آدم', 'رامي', 'زيد', 'مجد', 'وسيم', 'فارس', 'نور', 'إياد', 'تامر', 'باسل', 'ليث'], FN = ['سلمى', 'ريم', 'دانا', 'يارا', 'هلا', 'جنى', 'ميار', 'تالا', 'رنا', 'لين', 'مايا', 'سما', 'نادين', 'جود', 'شهد', 'رغد'];
+export const NUMS = [1, 2, 4, 5, 3, 6, 8, 14, 11, 9, 17];
+const SK = ['#fff4ea', '#f2cfae', '#dcb08a', '#c08d66', '#8f5f40', '#6b4329'], HC = ['#120b08', '#1d120c', '#2c1a10', '#3d2616', '#0c0908', '#5a3a20'];
+// كاراكترات فريق: gender 'm','f','x' (مختلط) والنجوم بمكانهم
+export function roster(t, team, gender, caps, seed) {
+  let s = seed * 7919 + t * 104729 + 13; const r = () => (s = (s * 48271) % 2147483647) / 2147483647; const out = [], mu = [...MN].sort(() => r() - .5), fu = [...FN].sort(() => r() - .5);
+  for (let k = 0; k < 11; k++) {
+    const cap = caps[k], g = cap ? (cap === 'h' ? 'm' : 'f') : gender === 'x' ? (k % 2 ? 'f' : 'm') : gender; const p = { k: g, num: NUMS[k], name: g === 'm' ? mu.pop() : fu.pop(), skin: SK[Math.floor(r() * SK.length)], hc: HC[Math.floor(r() * HC.length)], hair: g === 'm' ? ['short02', 'short01', 'short03'][Math.floor(r() * 3)] : ['ponytail01', 'braid01', 'ponytail01', 'afro01'][Math.floor(r() * 4)], beard: g === 'm' && r() < .45 ? .35 + r() * .5 : 0, scale: (g === 'm' ? .97 : .985) + r() * .05, kit: k ? team.k : GKK[t], gk: k === 0 };
+    p.shoe = ['#ffffff', '#ffe14a', '#ff5a7a', '#8affd0', '#1b1b22'][Math.floor(r() * 5)]; if (cap === 'h') Object.assign(p, { name: 'حمود', num: 7, skin: '#f0cdb0', hc: '#1c110b', hair: 'short02', beard: .5, scale: 1.0, shoe: '#ffd23e' }); if (cap === 'l') Object.assign(p, { name: 'لولو', num: 10, skin: '#ffeee2', hc: '#4a2a18', hair: 'ponytail01', beard: 0, scale: 1.0, shoe: '#ff7ab0' }); out.push(p);
+  } return out;
+}
+export const ADS = [['حمود ❤ لولو', '#0b1c4d', '#ffffff'], ['قهوة الدار', '#4a2210', '#ffd9a0'], ['سوا للنهاية', '#d62a72', '#ffffff'], ['شاي بالنعنع', '#0b5236', '#e9ffe0'], ['كلاسيكو', '#ffb51f', '#14100a'], ['كنافة نابلسية', '#8a2f0a', '#ffe7b8']];
+export const DIFFN = ['سهل', 'وسط', 'صعب', 'أسطوري'], ROUNDS = ['ربع النهائي', 'نصف النهائي', 'النهائي'];
