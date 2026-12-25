@@ -7,6 +7,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#14060c;color:#fff3f6;font-family:system-ui,"Segoe UI",Tahoma,"DejaVu Sans",sans-serif;touch-action:none}
 #c{background:#14060c;position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,#07030a8c 112%)}
 .pill{position:fixed;top:max(10px,env(safe-area-inset-top));padding:7px 16px;border-radius:30px;background:#0009;font-size:18px;z-index:5;white-space:nowrap}
 .pill.h b{color:#7dbbff}.pill.l b{color:#ff8fb8}
 .hr{color:#ff4f8f;letter-spacing:2px}.hr i{color:#ffffff40;font-style:normal}
@@ -57,7 +58,7 @@ body.short .ov{padding:8px}body.short .card{padding:10px 20px;max-width:760px}bo
 <script>window.__diag=function(k,m){try{fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({kind:k,msg:m,me:localStorage.getItem('mk_me'),ua:navigator.userAgent})})}catch(e){}};window.addEventListener('error',function(e){__diag('dodge-err',(e.message||'load')+' '+(e.lineno||'')+':'+(e.colno||''));var l=document.getElementById('ldm');if(l)l.textContent='صار خطأ بفتح اللعبة: '+(e.message||'')},true);</script>
 <script src="/supabase.js"></script>
 </head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="vig"></div>
 <div id="hme" class="pill"></div><div id="hmid" class="pill"></div><div id="hop" class="pill"></div>
 <button id="bcam">🎥</button>
 <div id="lzone"></div><div id="joy"><div id="knob"></div></div>
@@ -81,9 +82,9 @@ body.short .ov{padding:8px}body.short .card{padding:10px 20px;max-width:760px}bo
   <details class="tips"><summary>كيف بنلعب؟</summary>إصبعك الشمال بيحرّكك · <b>ارمي:</b> اكبس وطوّل للقوة، <b>واسحب نفس الإصبع لتوجّه العلامة</b> (يمين وشمال وفوق وتحت)، وفلّت. الطابة بتروح مطرح العلامة بالضبط، فارمي قدام اللي بيركض · <b>امسك:</b> اكبس قبل ما توصلك الطابة بلحظة، ولازم تكون قريبة من إيديك. بكير أو متأخر بتخسر قلب، والطابة القوية وقتها أضيق. إذا فلتت بالهوا، اكبس كمان مرة قبل ما توقع · <b>تفادى</b> مع الجويستك لجنب = قفزة، وبدون جويستك = بتوطّي · <b>نط</b> للطابات الواطية · 3 تفاديات أو مسكات = <b>رمية نار 🔥</b> أسرع وأصعب بالمسك<br><b>الروبوتات:</b> 7 موجات وآخرها الزعيم · <b>مرّر</b> لشريكك وضربته بتصير ×3 · إذا وقع، وقّف جنبه لترجّعه</details>
   <p id="lstats" style="color:#ffc23d"></p><p id="lmsg"></p>
   <div class="row" style="align-items:center"><span style="font-size:14px;color:#f1bfd0">الرسومات:</span><button class="sec g" data-g="-1">بسيطة</button><button class="sec g" data-g="0">خفيفة</button><button class="sec g" data-g="1">وسط</button><button class="sec g" data-g="2">عالية</button></div><p id="gmsg" style="font-size:13px"></p>
-  <div class="row"><button class="sec" onclick="location.href='../'">↩ رجوع للألعاب</button></div>
+  <div class="row"><button class="sec" onclick="location.href='../'">↩ كل الألعاب</button></div>
 </div></div>
-<div id="end" class="ov hide"><div class="card"><h1 id="endt"></h1><p id="ends"></p><div class="row"><button class="main" id="bagain">كمان مرة</button><button class="sec" id="bmenu">القائمة</button><button class="sec" id="bhome">رجوع للألعاب</button></div></div></div>
+<div id="end" class="ov hide"><div class="card"><h1 id="endt"></h1><p id="ends"></p><div class="row"><button class="main" id="bagain">كمان مرة</button><button class="sec" id="bmenu">القائمة</button><button class="sec" id="bhome">كل الألعاب</button></div></div></div>
 <div id="wait" class="ov hide"><div class="card"><h1 id="waitt"></h1><p>عم نستنى يرجع الاتصال، واللعبة بتكمّل لحالها</p><button class="sec" id="bleave">اطلع من الماتش</button></div></div>
 <script src="./game.js" onerror="document.getElementById('ldm').textContent='النت قطع وإحنا نحمّل اللعبة. جرّب كمان مرة.'"></script>
 </body></html>

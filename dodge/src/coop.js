@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { TYPES, makeRobot, freeRobot } from './robot.js';
 import { makeBall } from './arena.js';
 import { blob } from './gfx.js';
-import { mirrorOf } from './actor.js';
 
 const G = 9.8, BR = 0.13, STEP = 1 / 120, MAXB = 5, REVIVE = 2.5;
 export const WAVES = ['aa', 'aaf', 'abf', 'ffab', 'bbfa', 'fffbb', 'zaaf'];
@@ -19,7 +18,7 @@ export function makeCoop(c) {
 
   // ---------- balls ----------
   function addBall(id, x, y, z) {
-    const m = makeBall(); m.material.emissive.set(0); scene.add(m); blob(scene, m, 0.2); mirrorOf(m);
+    const m = makeBall(); m.material.emissive.set(0); scene.add(m); blob(scene, m, 0.2);
     const b = { id, m, p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(), st: 'loose', by: null, team: null, live: false, pass: false, hot: false, age: 0, acc: 0, touch: 0 };
     C.balls.push(b); return b;
   }

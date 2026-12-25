@@ -62,14 +62,3 @@ export class Actor {
     return '';
   }
 }
-// نسخة معكوسة بالأرضية اللامعة، بنفس العظام
-export function mirrorOf(root) {
-  const out = []; root.traverse(m => { if (m.isMesh) out.push(m); });
-  for (const m of out) {
-    const mt = m.material.clone(); mt.side = THREE.BackSide; mt.alphaTest = m.material.alphaTest;
-    mt.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 wpm = modelMatrix * vec4(transformed, 1.0); wpm.y = -wpm.y; vec4 mvPosition = viewMatrix * wpm; gl_Position = projectionMatrix * mvPosition;'); };
-    mt.customProgramCacheKey = () => 'mir';
-    let c; if (m.isSkinnedMesh) { c = new THREE.SkinnedMesh(m.geometry, mt); c.bind(m.skeleton, m.bindMatrix); } else c = new THREE.Mesh(m.geometry, mt);
-    c.frustumCulled = false; c.userData.mirror = true; m.add(c);
-  }
-}

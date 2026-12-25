@@ -1,5 +1,6 @@
 // مستويات الرسومات: 2 عالية، 1 وسط، 0 خفيفة (للجوال)، 1- رسم بسيط بدون كرت الشاشة
 import * as THREE from 'three';
+import { litMat } from './look.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -26,13 +27,10 @@ addEventListener('pagehide', () => store.set('dodge_try', null));
 document.addEventListener('visibilitychange', () => { if (document.hidden) store.set('dodge_try', null); else if (guard > 0) store.set('dodge_try', GFX.level); });
 
 export const lite = () => GFX.level <= 0;
-export function mat(o) {
-  if (!lite()) return new THREE.MeshStandardMaterial(o);
-  const { roughness, metalness, ...r } = o; return new THREE.MeshLambertMaterial(r);
-}
-export function liteModel(o) {
-  if (!lite()) return; const done = new Map();
-  o.traverse(m => { if (!m.isMesh) return; const s = m.material; if (!done.has(s)) done.set(s, new THREE.MeshLambertMaterial({ name: s.name, color: s.color, map: s.map, emissive: s.emissive, emissiveIntensity: Math.min(1, s.emissiveIntensity), transparent: s.transparent, opacity: s.opacity, alphaTest: s.alphaTest, side: s.side })); m.material = done.get(s); m.castShadow = false; });
+export function mat(o) { const { roughness = .5, metalness, ...r } = o; return litMat(r, { shine: 1.1 - roughness, rim: .9 }); }
+export function liteModel(o, detail) {
+  const done = new Map();
+  o.traverse(m => { if (!m.isMesh) return; const s = m.material; if (!done.has(s)) done.set(s, litMat({ name: s.name, map: s.map, alphaTest: s.alphaTest, side: s.side }, { kind: 'man', detail })); m.material = done.get(s); m.layers.enable(1); });
 }
 // دمج القطع الثابتة بقطعة وحدة: أقل شغل عالجوال
 export function mergeStatic(g) {
@@ -53,8 +51,8 @@ export function paint(geo, col) { const n = geo.attributes.position.count, a = n
 // ظل دائري خفيف تحت الأشياء بدل الظلال الحقيقية
 const blobs = []; let bm = null, bg = null;
 export function blob(scene, obj, r) {
-  if (GFX.level !== 0) return;
-  if (!bm) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(0,0,0,.62)'); q.addColorStop(0.55, 'rgba(0,0,0,.36)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); bm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); bg = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); }
+  if (GFX.level < 0) return;
+  if (!bm) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(8,3,4,.5)'); q.addColorStop(0.55, 'rgba(8,3,4,.22)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); bm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); bg = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); }
   const m = new THREE.Mesh(bg, bm); m.renderOrder = 1; scene.add(m); blobs.push({ m, obj, r });
 }
 export function blobTick() {

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeArena, makeBall, setupRenderer } from './arena.js';
-import { Actor, mirrorOf } from './actor.js';
+import { Actor } from './actor.js';
+import { U, makePasses, glow } from './look.js';
 import { Sfx } from './sfx.js';
 import { Net } from './net.js';
 import { makeCoop, WAVES } from './coop.js';
@@ -68,17 +69,23 @@ async function buildArena() {
   if (!arena) {
     if (R.soft) arena = { userData: { time: { value: 0 }, cheer: { value: 0 }, score() {}, hide() {}, anim() {} } };
     else { try { arena = await makeArena(scene, R, n => { got.a = n; progress(); }); } catch (e) { diag('arena ' + (e && e.message)); goSoft('arena failed'); return buildArena(); } }
-    if (!R.soft) mirrorOf(ballMesh);
   }
   if (!R.soft) applyQuality(); updateBoard();
 }
-let shine = true;                          // لمعة الأرضية
+// درجات الرسم: إذا الجوال تعب، بننزّل درجة. كل درجة: [دقة الشاشة، انعكاس، أشعة وغبار، حجم الانعكاس]
+const STEP = [[1.0, 1, 1, 512], [0.85, 1, 1, 384], [0.85, 1, 0, 256], [0.75, 0, 0, 0], [0.6, 0, 0, 0]];
+let step = 0, pass = null; try { step = Math.min(STEP.length - 1, +localStorage.getItem('dodge_step') || 0); } catch {}
+const ballGlow = glow(0xff7a26, 1.9, 0); scene.add(ballGlow);
 function applyQuality() {
-  const u = arena.userData;
-  if (GFX.level > 0) { shine = quality >= 1; u.key.castShadow = quality >= 1; pr = quality >= 2 ? 2 : quality >= 1 ? 1.5 : 1.1; }
-  if (u.mirror) { u.mirror.visible = shine; const m = u.floor.material; if (m.transparent !== shine) { m.transparent = shine; m.needsUpdate = true; } }
-  scene.traverse(m => { if (m.userData.mirror === true) m.visible = shine; });
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, pr)); R.setSize(W, H, false);
+  const u = arena.userData, S = STEP[step]; pr = (quality >= 2 ? 2 : quality >= 1 ? 1.6 : 1.3) * S[0];
+  if (!pass) pass = makePasses(R, scene, () => [u.floor, u.fx, ret, dots, P.h && P.h.ring, P.l && P.l.ring].filter(Boolean));
+  if (S[3]) pass.refl.setSize(S[3] * (quality >= 1 ? 2 : 1), S[3] / 2 * (quality >= 1 ? 2 : 1));
+  if (u.fx) u.fx.visible = !!S[2];
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, pr)); R.setSize(W, H, false); if (u.dust) u.dust.material.uniforms.h.value = H * R.getPixelRatio();
+}
+function draw() {
+  if (!R.soft && pass) { const f = ball.fire && ball.state === 'flying' ? 1 : match.fire.h >= 3 && P.h.hasBall || match.fire.l >= 3 && P.l.hasBall ? .55 : 0; U.uFire.value.set(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, kind === 'duel' ? f : 0); ballGlow.position.copy(ballMesh.position); ballGlow.material.opacity = kind === 'duel' ? f * (1.1 + .25 * Math.random()) : 0; pass.draw(cam, !!STEP[step][1], quality < 1); }
+  R.render(scene, cam);
 }
 scene.add(cam);
 // إذا التلفون واقف بالطول وقت اللعب، اللعبة نفسها بتنلف بالعرض. ما في داعي لأي إعداد.
@@ -89,13 +96,13 @@ function layout() {
   document.documentElement.style.setProperty('--s', Math.max(0.72, Math.min(1.25, H / 430)).toFixed(3));
   if (R) R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
 }
-function setInGame(v) { inGame = v; layout(); if (v) arm(8); }
+function setInGame(v) { inGame = v; fpsLog = 0; layout(); if (v) arm(8); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 
 // ball mesh + trail + shadow blob
 const ballMesh = makeBall(); scene.add(ballMesh);
 const trail = [];
-for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(BR * .95, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); scene.add(m); trail.push(m); }
+for (let i = 0; i < 10; i++) { const m = glow(0xffffff, .3, 0); scene.add(m); trail.push(m); }
 let trailPts = [];
 
 // التوجيه: علامة بالمكان اللي رح توصله الطابة بالضبط، ونقط على أول الطريق
@@ -119,9 +126,9 @@ async function loadChar(id) {
   let g = null;
   if (!R.soft) for (let n = 0; n < 3 && !g; n++) { try { g = await loader.loadAsync(`./assets/${id === 'h' ? 'hamoud' : 'lulu'}.glb`, e => { got[id] = e.loaded / (e.total || 1e6); progress(); }); } catch (e) { if (n === 2) { diag('model ' + id + ' ' + (e && e.message)); goSoft('model failed'); } } }
   if (!g) g = { scene: new THREE.Group(), animations: [] };
-  const o = g.scene; liteModel(o); blob(scene, o, 0.55);
-  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
-  if (!R.soft) mirrorOf(o);
+  const o = g.scene; let det = null; if (!R.soft) try { det = await new THREE.TextureLoader().loadAsync(`./assets/${id === 'h' ? 'hamoud' : 'lulu'}_d.webp`); det.flipY = false; } catch (e) {}
+  liteModel(o, det); blob(scene, o, 0.42);
+  o.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.46, 40), new THREE.MeshBasicMaterial({ color: id === 'h' ? 0x3d9bff : 0xff5c9a, transparent: true, opacity: 0.7, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.renderOrder = 2; scene.add(ring); scene.add(o);
   return {
@@ -266,7 +273,7 @@ function endMatch(winner) {
 // --- throwing ---
 const isCoop = () => kind === 'coop';
 function setKind(k) {
-  kind = k; SIDE.l = k === 'coop' ? -1 : 1; document.body.classList.toggle('coop', k === 'coop'); ballMesh.visible = k !== 'coop'; if (arena && arena.userData.ban) arena.userData.ban.visible = arena.userData.ban2.visible = k !== 'coop';
+  kind = k; SIDE.l = k === 'coop' ? -1 : 1; document.body.classList.toggle('coop', k === 'coop'); ballMesh.visible = k !== 'coop'; if (arena && arena.userData.ban) arena.userData.ban.visible = k !== 'coop';
 }
 function startCoop() {
   startMatch('h'); hud.toast('سوا ضد الروبوتات! 🤖');
@@ -597,7 +604,7 @@ function updateCam(dt) {
   camPos.lerp(tp, k); camLook.lerp(tl, k);
   cam.position.copy(camPos);
   if (shake > 0) { cam.position.x += (Math.random() - .5) * shake; cam.position.y += (Math.random() - .5) * shake; shake = Math.max(0, shake - dt * 1.4); }
-  arena.userData.hide(cam.position.x); const fl = arena.userData.fill; if (fl) { fl.position.set(cam.position.x, 6, cam.position.z); fl.target.position.set(0, 0, 0); }
+  arena.userData.hide(cam.position.x); const fl = arena.userData.fill; if (fl) { fl.position.set(cam.position.x, 4, cam.position.z); fl.target.position.set(0, 0, 0); }
   cam.lookAt(camLook);
   if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * k; cam.updateProjectionMatrix(); }
 }
@@ -607,18 +614,16 @@ let last = performance.now(), fpsN = 0, fpsT = 0, fpsLog = 0, errs = 0;
 const locked = store.get('dodge_lock') !== null;
 function slower() {
   if (R.soft) return;
-  if (GFX.level > 0 && quality > 0) { if (locked) return; quality--; if (!quality) saveLevel(0); buildArena(); }
-  else if (GFX.level === 0 && pr > 1.1) { pr = 1.1; buildArena(); }
-  else if (GFX.level === 0 && shine) { shine = false; buildArena(); }
-  else if (GFX.level === 0 && pr > 0.8) { pr = 0.8; buildArena(); }
+  if (quality > 0 && !locked) { quality--; if (!quality) saveLevel(0); } else if (step < STEP.length - 1) { step++; try { localStorage.setItem('dodge_step', step); } catch {} } else return;
+  diag('slower q' + quality + ' s' + step); applyQuality();
 }
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000; const rdt = Math.max(0, Math.min(0.05, raw)); last = now;
-  if (raw < 0.5) { fpsT += raw; fpsN++; guardTick(rdt); }
-  if (fpsT > 3) { const fps = fpsN / fpsT; fpsT = 0; fpsN = 0; if (fps < 40 && P.h && P.l) slower(); $('#fps').textContent = Math.round(fps) + ' fps'; if (inGame && fpsLog++ === 1) diag('fps ' + Math.round(fps) + ' level ' + GFX.level + ' pr ' + pr); }
+  if (raw < 1.5 && !document.hidden) { fpsT += raw; fpsN++; guardTick(rdt); }
+  if (fpsT > 2) { const fps = fpsN / fpsT; fpsT = 0; fpsN = 0; if (++fpsLog > 1 && fps < 42 && inGame && P.h && P.l) slower(); $('#fps').textContent = Math.round(fps) + ' fps'; if (inGame && (fpsLog === 5 || fpsLog === 20)) diag('fps ' + Math.round(fps) + ' level ' + GFX.level + ' step ' + step + ' pr ' + R.getPixelRatio?.()); }
   try { if (P.h && P.l) update(rdt, now); } catch (e) { if (errs++ < 2) diag('update ' + (e && e.stack || e)); }
-  try { blobTick(); R.render(scene, cam); } catch (e) { goSoft('render ' + (e && e.message)); }
+  try { blobTick(); draw(); } catch (e) { goSoft('render ' + (e && e.message)); }
 }
 function update(rdt, now) {
   runTimers(rdt);
@@ -662,8 +667,8 @@ function update(rdt, now) {
     tryPickup(dt);
   }
   // trail
-  if (ball.state === 'flying' && ball.live) { trailPts.unshift(ballMesh.position.clone()); if (trailPts.length > 8) trailPts.pop(); } else if (trailPts.length) trailPts.pop();
-  trail.forEach((m, i) => { const q = trailPts[i + 1]; if (q) { m.position.copy(q); m.material.opacity = (ball.fire ? 0.7 : 0.16) * (1 - i / 8); m.scale.setScalar(1 - i * 0.08); } else m.material.opacity = 0; });
+  if (ball.state === 'flying' && ball.live) { trailPts.unshift(ballMesh.position.clone()); if (trailPts.length > 6) trailPts.pop(); } else if (trailPts.length) trailPts.pop();
+  trail.forEach((m, i) => { const k = i * .5, j = k | 0, a = trailPts[j], b = trailPts[j + 1]; if (a && b) { m.position.lerpVectors(a, b, k - j); m.material.opacity = (ball.fire ? 0.95 : 0.13) * (1 - i / 10); m.scale.setScalar((ball.fire ? .85 : .34) * (1 - i * 0.06)); } else m.material.opacity = 0; });
   // aim ring on target
   const mp = P[me];
   dots.visible = mp.charging; ret.material.opacity = mp.charging ? 0.95 : 0;
@@ -714,7 +719,7 @@ async function boot() {
 }
 const busy = v => document.querySelectorAll('#bonline,#bcoop,#bsolo,[data-bot]').forEach(b => b.disabled = v);
 function gfxRow() {
-  document.querySelectorAll('[data-g]').forEach(b => { b.classList.toggle('sel', +b.dataset.g === GFX.level); b.onclick = () => { store.set('dodge_lock', 1); saveLevel(+b.dataset.g); disarm(); location.reload(); }; });
+  document.querySelectorAll('[data-g]').forEach(b => { b.classList.toggle('sel', +b.dataset.g === GFX.level); b.onclick = () => { store.set('dodge_lock', 1); store.set('dodge_step', 0); saveLevel(+b.dataset.g); disarm(); location.reload(); }; });
   $('#gmsg').textContent = GFX.lost ? 'كروم وقّف الرسومات 3D، فشغّلنالك الرسم البسيط. لترجّعها: سكّر كروم كله وافتحه من جديد.' : '';
 }
 let iamReady = 0;
@@ -765,7 +770,7 @@ function goFull() {
   const el = document.documentElement;
   try { const r = el.requestFullscreen && el.requestFullscreen({ navigationUI: 'hide' }); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
 }
-window.__dodge = { slower, GFX, blobTick, cam, scene, updateCam, act, get arena() { return arena; }, V: THREE.Vector3, get R() { return R; }, goSoft, get turned() { return turned; }, P, ball, match, input, get mode() { return mode; }, get me() { return me; }, get netWait() { return netWait; }, get net() { return net; }, get coop() { return coop; }, get kind() { return kind; }, shoot(id, y, z, pw) { const p = P[id]; giveBall(id); p.power = pw; p.aimY = y; p.aimZ = z; p.act.bones(); doThrow(p); }, toLobby, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) update(dt, performance.now()); }, bot, setBot(v) { botLevel = v; } };
+window.__dodge = { slower, draw, get pass() { return pass; }, GFX, blobTick, cam, scene, updateCam, act, get arena() { return arena; }, V: THREE.Vector3, get R() { return R; }, goSoft, get turned() { return turned; }, P, ball, match, input, get mode() { return mode; }, get me() { return me; }, get netWait() { return netWait; }, get net() { return net; }, get coop() { return coop; }, get kind() { return kind; }, shoot(id, y, z, pw) { const p = P[id]; giveBall(id); p.power = pw; p.aimY = y; p.aimZ = z; p.act.bones(); doThrow(p); }, toLobby, tick(n, dt = 1 / 60) { for (let i = 0; i < n; i++) update(dt, performance.now()); }, bot, setBot(v) { botLevel = v; } };
 function fail(e) { console.error(e); window.__diag && __diag('dodge', String(e && e.message || e)); $('#loading').classList.remove('hide'); $('#loading .card').innerHTML = '<h1>ما زبط التحميل</h1><p>تأكد من النت وجرّب كمان مرة</p><button class="main" onclick="location.reload()">جرّب كمان مرة</button>'; }
 layout();
 boot().catch(fail);

@@ -7,6 +7,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#14060c;color:#fff3f6;font-family:system-ui,"Segoe UI",Tahoma,"DejaVu Sans",sans-serif;touch-action:none}
 #c{background:#14060c;position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,#07030a8c 112%)}
 .pill{position:fixed;top:max(10px,env(safe-area-inset-top));padding:7px 16px;border-radius:30px;background:#0009;font-size:18px;z-index:5;white-space:nowrap}
 .pill.h b{color:#7dbbff}.pill.l b{color:#ff8fb8}
 .hr{color:#ff4f8f;letter-spacing:2px}.hr i{color:#ffffff40;font-style:normal}
@@ -58,7 +59,7 @@ body.short .ov{padding:8px}body.short .card{padding:10px 20px;max-width:760px}bo
 <script>window.__diag=function(k,m){try{fetch('https://hamoud-w-lulu.netlify.app/api/log',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({kind:k,msg:m,me:localStorage.getItem('mk_me'),ua:navigator.userAgent})})}catch(e){}};window.addEventListener('error',function(e){__diag('dodge-err',(e.message||'load')+' '+(e.lineno||'')+':'+(e.colno||''));var l=document.getElementById('ldm');if(l)l.textContent='صار خطأ بفتح اللعبة: '+(e.message||'')},true);</script>
 <script src="./supabase.js"></script>
 </head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="vig"></div>
 <div id="hme" class="pill"></div><div id="hmid" class="pill"></div><div id="hop" class="pill"></div>
 <button id="bcam">🎥</button>
 <div id="lzone"></div><div id="joy"><div id="knob"></div></div>
@@ -87,5 +88,5 @@ body.short .ov{padding:8px}body.short .card{padding:10px 20px;max-width:760px}bo
 <div id="end" class="ov hide"><div class="card"><h1 id="endt"></h1><p id="ends"></p><div class="row"><button class="main" id="bagain">كمان مرة</button><button class="sec" id="bmenu">القائمة</button><button class="sec" id="bhome">كل الألعاب</button></div></div></div>
 <div id="wait" class="ov hide"><div class="card"><h1 id="waitt"></h1><p>عم نستنى يرجع الاتصال، واللعبة بتكمّل لحالها</p><button class="sec" id="bleave">اطلع من الماتش</button></div></div>
 <script>try{if(!localStorage.getItem('mk_room'))document.getElementById('nokey').style.display=''}catch(e){}</script>
-<script src="./game.js?v=46bd9186b" onerror="document.getElementById('ldm').textContent='النت قطع وإحنا نحمّل اللعبة. جرّب كمان مرة.'"></script>
+<script src="./game.js?v=1eef6fe9" onerror="document.getElementById('ldm').textContent='النت قطع وإحنا نحمّل اللعبة. جرّب كمان مرة.'"></script>
 </body></html>

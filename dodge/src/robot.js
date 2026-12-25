@@ -16,7 +16,7 @@ export function makeRobot(type) {
   const T = TYPES[type], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const shell = mat({ color: T.col, roughness: 0.3, metalness: 0.35 });
   const eye = new THREE.MeshBasicMaterial({ color: 0x9ff4ff, toneMapped: false });
-  const add = (p, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+  const add = (p, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.layers.enable(1); p.add(o); return o; };
   add(body, box(0.78, 0.72, 0.56, 0.16), shell, 0, 0.98, 0);
   add(body, box(0.46, 0.3, 0.06, 0.03), dark, 0, 1.02, 0.28);
   const core = add(body, G.core || (G.core = new THREE.SphereGeometry(0.09, 16, 12)), eye, 0, 1.02, 0.32);
