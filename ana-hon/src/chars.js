@@ -18,9 +18,13 @@ void main(){ vec4 t=texture2D(map,vU);
 #ifdef CUT
  if(t.a<.45) discard;
 #endif
- vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=normalize(uCam-vP); vec3 a=t.rgb*t.rgb; float nl=clamp(dot(N,uSunD)*.85+.15,0.,1.);
- vec3 L=mix(uGnd,uSky,N.y*.5+.5)*1.15+uSun*nl*.85; vec3 l1=lan(uLH,CH,N,vP),l2=lan(uLL,CL,N,vP); L+=min(l1,vec3(1.1))*.55+min(l2,vec3(1.1))*.55;
- vec3 c=a*L; float r=pow(1.-max(dot(N,V),0.),3.); c+=r*(uSky*.9+uGlow*.4+uSun*.25*max(dot(N,uSunD),0.))*.55; gl_FragColor=vec4(tone(fog(c,vP)),1.); }`;
+ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=normalize(uCam-vP); vec3 a=t.rgb*t.rgb; float sk=smoothstep(.10,.30,a.r-a.b)*smoothstep(.12,.3,a.r)*step(a.b*.8,a.g); // جلد
+ float sh=shad(vP+uSunD*.05,N),nl=clamp(dot(N,uSunD)*.9+.1,0.,1.); vec3 wr=vec3(clamp(dot(N,uSunD)*.6+.4,0.,1.),nl,nl);
+ vec3 L=mix(uGnd,uSky,N.y*.5+.5)*1.1+uSun*mix(vec3(nl),wr,sk*.7)*sh*.9; vec3 l1=lan(uLH,CH,N,vP),l2=lan(uLL,CL,N,vP); L+=min(l1,vec3(1.3))*.6+min(l2,vec3(1.3))*.6;
+ float ro=mix(.72,.46,sk); vec3 c=a*L+(lans(uLH,CH,N,V,vP,ro)+lans(uLL,CL,N,V,vP,ro))*.22+uSun*min(spc(N,V,uSunD,ro),1.2)*nl*sh*.4;
+ float r=pow(1.-max(dot(N,V),0.),3.); c+=r*(uSky*.8+uGlow*.4+uSun*.30*clamp(dot(N,uSunD)+.2,0.,1.)*sh)*.6;
+ c+=sk*a*vec3(1.,.25,.12)*(lan(uLH,CH,-N,vP)*.12+uSun*pow(max(dot(-V,uSunD),0.),3.)*r*.8); // الضو بيخترق طرف الجلد
+  gl_FragColor=vec4(tone(fog(c,vP)),1.); }`;
 const GF = `uniform sampler2D map; uniform vec3 uCol; uniform float uA; varying vec3 vP,vN; varying vec2 vU;
 void main(){ if(texture2D(map,vU).a<.45) discard; vec3 t=texture2D(map,vU).rgb; vec3 V=normalize(uCam-vP); float r=pow(1.-abs(dot(normalize(vN),V)),1.6); float n=vn(vP*4.+vec3(0.,-uTime*.6,0.)); float a=uA*(.30+.75*r)*(.6+.6*n); gl_FragColor=vec4(uCol*(.30+dot(t,vec3(.5))+r*1.1),clamp(a,0.,1.)); }`;
 export const G = {};
@@ -78,8 +82,8 @@ export class Cape {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
     const c = who === 'h' ? [.15, .075, .03] : [.21, .014, .03];
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, uC: { value: new THREE.Color(...c) } }, vertexShader: `varying vec3 vP,vN; varying vec2 vU; void main(){ vP=position; vN=normal; vU=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, fragmentShader: CM + LIGHT + `uniform sampler2DArray uTex; uniform vec3 uC; varying vec3 vP,vN; varying vec2 vU;
-    void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 a=uC*(.8+.4*vn(vec3(vU*vec2(90.,160.),1.))); float hem=step(.74,vU.y)*step(vU.y,.975); vec3 t=texture(uTex,vec3(vU.x*2.,(vU.y-.74)/.235*.44+.02,11.)).rgb; a=mix(a,t*t*1.3,hem); float sd=step(vU.x,.05)+step(.95,vU.x); a=mix(a,vec3(.62,.33,.08),clamp(sd,0.,1.)*(1.-hem)); if(!gl_FrontFacing) a*=.55; vec3 V=normalize(uCam-vP); float nl=clamp(dot(N,uSunD)*.8+.2,0.,1.);
-     vec3 L=mix(uGnd,uSky,N.y*.5+.5)*1.15+uSun*nl*.85+min(lan(uLH,CH,N,vP),vec3(.7))*.5+min(lan(uLL,CL,N,vP),vec3(.7))*.5; vec3 c=a*L+pow(1.-abs(dot(N,V)),3.)*uSky*.25; gl_FragColor=vec4(tone(fog(c,vP)),1.); }` })); this.m.frustumCulled = false; scene.add(this.m);
+    void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 a=uC*(.8+.4*vn(vec3(vU*vec2(90.,160.),1.))); float hem=step(.74,vU.y)*step(vU.y,.975); vec3 t=texture(uTex,vec3(vU.x*2.,(vU.y-.74)/.235*.44+.02,11.)).rgb; a=mix(a,t*t*1.3,hem); float sd=step(vU.x,.05)+step(.95,vU.x); a=mix(a,vec3(.62,.33,.08),clamp(sd,0.,1.)*(1.-hem)); if(!gl_FrontFacing) a*=.55; vec3 V=normalize(uCam-vP); float th=vn(vec3(vU*vec2(150.,260.),3.)); N=normalize(N+(vec3(vn(vP*38.),vn(vP*38.+9.),vn(vP*38.+19.))-.5)*.30); float sh=shad(vP+uSunD*.05,N),nl=clamp(dot(N,uSunD)*.9+.1,0.,1.),bk=clamp(-dot(N,uSunD),0.,1.);
+     vec3 L=mix(uGnd,uSky,N.y*.5+.5)*1.1+uSun*(nl*.75+bk*vec3(.75,.42,.25)*.6)*sh+(lan(uLH,CH,-N,vP)+lan(uLL,CL,-N,vP))*vec3(.55,.35,.22)*.16+min(lan(uLH,CH,N,vP),vec3(.7))*.5+min(lan(uLL,CL,N,vP),vec3(.7))*.5; vec3 c=a*L*(.86+.28*th)+pow(1.-abs(dot(N,V)),3.)*(uSky*.35+uSun*.18*sh); gl_FragColor=vec4(tone(fog(c,vP)),1.); }` })); this.m.frustumCulled = false; scene.add(this.m);
   }
   update(dt, A, vel, wind) {
     const p = this.p, q = this.q, o = A.o, yaw = o.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), sl = A.bp('upperarm_l', new THREE.Vector3()), sr = A.bp('upperarm_r', new THREE.Vector3()), nk = A.bp('neck_01', new THREE.Vector3()), pv = A.bp('pelvis', new THREE.Vector3()), s3 = A.bp('spine_03', new THREE.Vector3());
