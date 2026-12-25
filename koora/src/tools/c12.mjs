@@ -1,0 +1,2 @@
+// إعادة الهدف بدون لقطات محفوظة (لاعب رجع فتح الصفحة)
+export default async({p,T,shot})=>{await p.evaluate(()=>{Object.assign(__k.cfg,{mode:'solo',diff:1});__k.begin(__k.plan(),true);__k.M.intro=95});await T(5);await p.evaluate(()=>{const s=__k.M.sim;s.setup('kickoff',0,0,0);s.scorer=9;s.scorT=0;s.ph='replay';s.pt=0;__k.M.goalT=undefined});await T(30);await shot('no clip');console.log(await p.evaluate(()=>__k.M.sim.ph));await T(300);console.log(await p.evaluate(()=>__k.M.sim.ph))}
