@@ -1,13 +1,17 @@
 // اللاعبين: هيكل عظمي محسوب عالمعالج، ورسم كل اللاعبين بدفعات قليلة (instancing)
 import * as THREE from 'three';
 import { cad } from './sim.js';
-export const SUN = [-.320, .831, .456]; // شمس العصر، من جهة الكاميرا
+export const SUN = [-0.6603, 0.5002, -0.5602]; // شمس قبل المغرب: واطية ومن ورا اللاعبين، فبترسم أطرافهم وبتطوّل ظلالهم
 export const COMMON = `
 precision highp float;
 uniform float uExp;
-const vec3 SD=vec3(-.320,.831,.456),SC=vec3(2.10,1.92,1.62),SK=vec3(.46,.56,.74);
-float sunAt(vec3 p){vec2 q=abs(p.xz+SD.xz*(32.8-p.y)/SD.y)-vec2(56.,37.5);float d=length(max(q,0.))+min(max(q.x,q.y),0.);return smoothstep(9.9,9.1,d);} // ظل السقف
-vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+const vec3 SD=vec3(-0.6603,0.5002,-0.5602),SC=vec3(3.15,2.22,1.28),SK=vec3(.47,.50,.62);
+float sunAt(vec3 p){vec2 q=abs(p.xz+SD.xz*(32.8-p.y)*.62)-vec2(56.,37.5);float d=length(max(q,0.))+min(max(q.x,q.y),0.);return smoothstep(9.9,9.1,d);} // ظل السقف
+// هوا الملعب: غبار ناعم بيضوّي جهة الشمس، وأشعة بتبيّن من تحت السقف
+vec3 air(vec3 c,vec3 p){vec3 r=p-cameraPosition;float d=length(r);r/=d;float g=pow(.5+.5*dot(r,normalize(vec3(SD.x,.12,SD.z))),3.5);float a=(1.-exp(-max(d-20.,0.)*mix(.0022,.0052,g)))*mix(.85,.22,smoothstep(5.,18.,cameraPosition.y)); if(a<.004)return c; // من فوق طبقة الغبار أخفّ
+ float L=.75; if(cameraPosition.y<14.){L=0.;for(int i=0;i<3;i++)L+=sunAt(cameraPosition+r*d*(.42+.24*float(i)));L/=3.;}
+ return mix(c,mix(vec3(.30,.31,.38),vec3(1.55,.98,.50),g)*(.40+.75*L),a);}
+vec3 tone(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);float l_=dot(c,vec3(.3,.6,.1));c=mix(vec3(l_),c,1.10);c*=mix(vec3(.90,.97,1.12),vec3(1.05,1.,.93),smoothstep(.0,.45,l_));c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 `;
 export const U = { uExp: { value: 1.0 }, uTime: { value: 0 } };
 const TW = 82, NB = 22;
@@ -135,7 +139,7 @@ export class Squad {
   }
   // الظلال: بنرسم خيال اللاعبين من فوق بصورة وحدة، والعشب بيقرأها ويطرّي حوافها
   smat() {
-    return this.sm || (this.sm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...this.uni, ...this.shU }, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uR;' + VS + `void main(){vec3 p,n;skin(p,n);p.xz-=vec2(${(SUN[0] / SUN[1] * 1.7).toFixed(4)},${(SUN[2] / SUN[1] * 1.35).toFixed(4)})*max(p.y,0.);gl_Position=vec4((p.xz-uR.xy)/uR.zw,0.,1.);}`, fragmentShader: 'precision mediump float;out vec4 o;void main(){o=vec4(1.,0.,0.,1.);}' }));
+    return this.sm || (this.sm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...this.uni, ...this.shU }, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'uniform vec4 uR;' + VS + `void main(){vec3 p,n;skin(p,n);p.xz-=vec2(${(SUN[0] / SUN[1] * 1).toFixed(4)},${(SUN[2] / SUN[1] * 1).toFixed(4)})*max(p.y,0.);gl_Position=vec4((p.xz-uR.xy)/uR.zw,0.,1.);}`, fragmentShader: 'precision mediump float;out vec4 o;void main(){o=vec4(1.,0.,0.,1.);}' }));
   }
   feet(max) { // عتمة خفيفة مكان ما القدم بتلمس الأرض
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.fa = new THREE.InstancedBufferAttribute(new Float32Array(max * 12), 4); this.fa.setUsage(THREE.DynamicDrawUsage); g.setAttribute('f', this.fa); g.instanceCount = 0;
@@ -170,8 +174,8 @@ void main(){
   else if(vPart==3){ c=I(7).rgb*clamp(.25+dot(t.rgb,vec3(.33))*3.2,0.,1.05); if(vR.y>uE.y-.02)c=I(3).rgb*(.90+.10*sin(vR.y*900.)); else {sp=.3;gl=40.;} }
   else { if(vPart==5&&t.a<.4)discard; c=t.rgb; if(vPart==5)c*=I(6).rgb*2.; else {sp=.5;gl=90.;} }`}
   vec3 n=normalize(vN); ${hair ? '' : 'if(vPart==1||vPart==2){float fr_=float(vRow)*1.7,ff=1.-smoothstep(.003,.014,fwidth(vR.y));vec2 q=vR.xy;float sg=q.x<0.?-1.:1.;float a1=q.y*19.+q.x*sg*24.+1.4*sin(q.x*13.+fr_)+.8*sin(q.y*11.+fr_*2.),a2=q.y*31.-q.x*sg*15.+1.7*sin(q.x*9.-fr_)+vR.z*8.;float r1=pow(1.-abs(sin(a1)),4.),r2=pow(1.-abs(sin(a2)),5.);float lo=vPart==1?1.-smoothstep(-.02,.20,abs(q.y-uE.z-.05)-.02):.6;float mk=smoothstep(.35,.95,.5+.5*sin(q.x*17.+q.y*13.+fr_)*sin(q.y*21.-q.x*7.+fr_));float k1=r1*(.35+.65*lo)*mk*.7,k2=r2*.45*(1.-mk);n=normalize(n+ff*vec3(sg*cos(a1)*k1*.30,cos(a1)*k1*.55+cos(a2)*k2*.45,0.));c*=1.-ff*(k1*.20+k2*.14);}'} vec3 v=normalize(cameraPosition-vP); if(dot(n,v)<0.&&${hair})n=-n;
-  float sun=sunAt(vP); vec3 l=lit(n,sun,skin>0.?vec3(.40,.28,.23):vec3(wrap)*.5); if(skin>0.)l+=vec3(.42,.40,.36)*max(0.,dot(n,v))*(.4+.6*sun); float ao=smoothstep(-.05,.5,vP.y)*.25+.75; float s=pow(max(0.,dot(n,normalize(v+SD))),gl)*sp*2.*sun; float rim=pow(1.-max(0.,dot(n,v)),4.)*.30*max(0.,n.y*.5+.5);
-  if(!gl_FrontFacing&&${!hair})c*=.55; c=c*l*ao+s*SC*.5+rim*SK*(c+.10); c=mix(c,I(8).rgb,I(8).w); o=vec4(tone(c),1.); }` });
+  float sun=sunAt(vP); vec3 l=lit(n,sun,skin>0.?vec3(.40,.28,.23):vec3(wrap)*.5); if(skin>0.)l+=vec3(.42,.40,.36)*max(0.,dot(n,v))*(.4+.6*sun); float ao=smoothstep(-.05,.5,vP.y)*.25+.75; float s=pow(max(0.,dot(n,normalize(v+SD))),gl)*sp*2.*sun; float fr=pow(1.-max(0.,dot(n,v)),3.),rim=fr*.30*max(0.,n.y*.5+.5),bk=fr*pow(max(0.,dot(-v,SD)*.5+.5),2.)*max(0.,dot(n,SD)*.7+.45)*sun; // ضو الأطراف
+  if(!gl_FrontFacing&&${!hair})c*=.55; c=c*l*ao+s*SC*.5+rim*SK*(c+.10)+bk*SC*(c*.9+.16); if(skin>0.)c+=vec3(.34,.07,.03)*pow(max(0.,1.-abs(dot(n,SD))),3.)*sun*.35; c=mix(c,I(8).rgb,I(8).w); o=vec4(tone(air(c,vP)),1.); }` });
   }
   // معلومات اللاعب: ألوان وشكل
   add(p) { p.row = this.people.length; p.an = new Anim(p.k, p.scale || 1); this.people.push(p); this.paint(p); return p; }
