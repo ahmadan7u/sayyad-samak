@@ -1,0 +1,1 @@
+Characters: MakeHuman base mesh and community clothes assets (CC0). Motion: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu). Font: Changa (OFL, assets/changa-OFL.txt). three.js (MIT). City, vehicles, sounds: made for this game.

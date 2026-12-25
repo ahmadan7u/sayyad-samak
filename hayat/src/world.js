@@ -1,0 +1,51 @@
+// تحميل المدينة: مربعات الرسم، النسخ المتكررة، الارتفاعات، والتصادم
+import * as THREE from 'three';
+import { U, V, worldMat, leafMat, signTex, texArray, img, cl, WS } from './gfx.js';
+const inflate = async (b, o, n) => new Uint8Array(await new Response(new Blob([new Uint8Array(b, o, n)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+function un16(u, n, k) { const N = n * k, r = new Int16Array(N); for (let j = 0; j < k; j++) { let a = 0; for (let i = 0; i < n; i++) { const q = j * n + i; a = (a + (u[q] | u[N + q] << 8)) & 65535; r[i * k + j] = a; } } return r; }
+function un8(u, n, k) { const r = new Uint8Array(n * k); for (let j = 0; j < k; j++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u[j * n + i]) & 255; r[i * k + j] = a; } } return r; }
+function un2(u) { const N = WS * WS, r = new Float32Array(N); let first = 0; for (let j = 0; j < WS; j++) { let a = 0; for (let i = 0; i < WS; i++) { const q = j * WS + i, d = u[q] | u[N + q] << 8; if (!i) { first = (first + d) & 65535; a = first; } else a = (a + d) & 65535; r[q] = a / 100 - 32; } } return r; }
+const RANGE = { palm: 420, tree: 330, cyp: 420, boug: 200, lamp: 230, signal: 200, plant: 75, ac: 95, dish: 120, tank: 220, solar: 200, bench: 90, chair: 75, table: 85, umbrella: 200, lounger: 110, planter: 110, bin: 80, hydrant: 80, cone: 80 };
+export class World {
+  async load(base, tick = () => {}, level = 0) {
+    this.level = level; const j = async (u, k) => { const r = await fetch(base + u); if (!r.ok) throw new Error(u); const d = await r[k](); tick(); return d; };
+    const [W, bin, tex, leaf, sg, gl] = await Promise.all([j('world.json', 'json'), j('world.bin', 'arrayBuffer'), texArray(base + 'tex.webp', 28).then(t => (tick(), t)), img(base + 'leaf.webp').then(t => (tick(), t)), img(base + 'signs.webp'), img(base + 'glight.webp')]);
+    this.W = W; const D = async k => inflate(bin, W.dir[k][0], W.dir[k][1]); const [g, t, p, n, c, u, i, P, N, C, UU, I] = await Promise.all('gtpncuiPNCUI'.split('').map(D)); tick();
+    this.g = un2(g); this.top = un2(t); const hf = new Uint16Array(WS * WS * 2); const H = THREE.DataUtils.toHalfFloat; for (let q = 0; q < WS * WS; q++) { hf[q * 2] = H(this.g[q]); hf[q * 2 + 1] = H(this.top[q]); }
+    const hm = new THREE.DataTexture(hf, WS, WS, THREE.RGFormat, THREE.HalfFloatType); hm.minFilter = hm.magFilter = THREE.LinearFilter; hm.needsUpdate = true; U.uHM.value = hm; gl.generateMipmaps = false; gl.minFilter = THREE.LinearFilter; U.uGL.value = gl; U.uTex.value = tex; signTex.value = sg;
+    this.leaf = leaf; const nv = W.nv; this.build(un16(p, nv, 4), new Int8Array(un8(n, nv, 4).buffer), un8(c, nv, 4), un16(u, nv, 2), new Uint16Array(un16(i, W.ni, 1).buffer)); const m = Object.values(W.imesh).reduce((a, b) => a + b[0], 0), mi = Object.values(W.imesh).reduce((a, b) => a + b[1], 0); this.insts(un16(P, m, 4), new Int8Array(un8(N, m, 4).buffer), un8(C, m, 4), un16(UU, m, 2), new Uint16Array(un16(I, mi, 1).buffer)); this.colliders(); return this;
+  }
+  geo(p, n, c, u, i, vo, nv, io, ni) { const g = new THREE.BufferGeometry(); g.setAttribute('pos4', new THREE.BufferAttribute(p.slice(vo * 4, (vo + nv) * 4), 4)); g.setAttribute('na', new THREE.BufferAttribute(n.slice(vo * 4, (vo + nv) * 4), 4)); g.setAttribute('col', new THREE.BufferAttribute(c.slice(vo * 4, (vo + nv) * 4), 4)); g.setAttribute('auv', new THREE.BufferAttribute(u.slice(vo * 2, (vo + nv) * 2), 2)); g.setIndex(new THREE.BufferAttribute(i.slice(io, io + ni), 1)); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; }
+  build(p, n, c, u, i) {
+    this.group = new THREE.Group(); this.ch = []; let vo = 0, io = 0; const mats = {};
+    for (const [cell, grp, nv, ni, y0, y1] of this.W.chunks) { const x = (cell % 8) * 128 - 448, z = (cell >> 3) * 128 - 448, g = this.geo(p, n, c, u, i, vo, nv, io, ni); vo += nv; io += ni; g.boundingSphere = new THREE.Sphere(V(0, (y0 + y1) / 2, 0), Math.hypot(92, (y1 - y0) / 2) + 6); const key = cell + (grp ? 'm' : 't'); const m = new THREE.Mesh(g, mats[key] || (mats[key] = worldMat(V(x, 0, z), !grp))); m.position.set(x, 0, z); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.renderOrder = grp ? 1 : 3; m.userData = { x, z, grp }; this.group.add(m); this.ch.push(m); }
+  }
+  insts(p, n, c, u, i) {
+    this.inst = []; const M = {}; let vo = 0, io = 0; for (const k in this.W.imesh) { const [nv, ni] = this.W.imesh[k]; M[k] = this.geo(p, n, c, u, i, vo, nv, io, ni); vo += nv; io += ni; }
+    const mat = worldMat(V()), lm = leafMat(this.leaf), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V(0, 1, 0); this.leafM = lm;
+    for (const k in this.W.inst) { const L = this.W.inst[k], tr = k in { palm: 1, tree: 1, cyp: 1, boug: 1 }, a = new Float32Array(L.length * 16); L.forEach((e, j) => { m4.compose(V(e[0], e[1], e[2]), q.setFromAxisAngle(Y, e[3]), V(e[4], e[4], e[4])); m4.toArray(a, j * 16); });
+      for (const nm of tr ? [k + '_t', '~' + k] : [k]) { const o = new THREE.InstancedMesh(M[nm], nm[0] === '~' ? lm : mat, L.length); o.frustumCulled = false; o.count = 0; o.renderOrder = nm[0] === '~' ? 2 : 1; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); this.inst.push({ o, a, L, r: RANGE[k] || 120, k, nm }); } }
+    this.ti = 0;
+  }
+  // كل كم فريم بنعيد اختيار القريب
+  cull(cam, far, k = 1) {
+    const f = far || 900; for (const m of this.ch) { const d = Math.hypot(Math.max(0, Math.abs(m.userData.x - cam.x) - 64), Math.max(0, Math.abs(m.userData.z - cam.z) - 64)); m.visible = d < (m.userData.grp === 2 ? 110 * k + Math.max(0, cam.y - 20) * .5 : f); }
+    if (!this.ncu || Math.hypot(cam.x - this.ncu.x, cam.z - this.ncu.z) > 14) { this.ncu = { x: cam.x, z: cam.z }; for (const e of this.inst) { const R = (e.r * k + 14) ** 2, b = e.o.instanceMatrix.array; let n = 0; for (let i = 0; i < e.L.length; i++) { const l = e.L[i], x = l[0] - cam.x, z = l[2] - cam.z; if (x * x + z * z < R) { b.set(e.a.subarray(i * 16, i * 16 + 16), n * 16); n++; } } e.o.count = n; e.o.visible = n > 0; e.o.instanceMatrix.needsUpdate = true; } }
+  }
+  // ---------- الأرض والتصادم
+  colliders() { this.cells = new Map(); this.boxes = this.W.col.map(c => { const [x, z, hx, hz, w, y0, y1, t] = c; return { x, z, hx, hz, s: Math.sin(w), c: Math.cos(w), y0, y1, t, i: 0 }; }); this.stamp = 0; for (const b of this.boxes) this.add(b); this.glassP = this.W.glass; }
+  add(b) { const r = Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s) + .6, q = Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c) + .6; for (let i = Math.floor((b.x - r) / 8); i <= Math.floor((b.x + r) / 8); i++) for (let j = Math.floor((b.z - q) / 8); j <= Math.floor((b.z + q) / 8); j++) { const k = i * 4096 + j; let l = this.cells.get(k); if (!l) this.cells.set(k, l = []); l.push(b); } }
+  near(x, z) { return this.cells.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8)) || []; }
+  ground(x, z) { const u = cl(x + 511.5, 0, WS - 1.001), v = cl(z + 511.5, 0, WS - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * WS + i, g = this.g; return (g[q] * (1 - a) + g[q + 1] * a) * (1 - b) + (g[q + WS] * (1 - a) + g[q + WS + 1] * a) * b; }
+  // أعلى سطح تحت القدم
+  floor(x, z, y, step = .5, dyn) { let h = this.ground(x, z); if (h > y + 1.6) h = h; const L = this.near(x, z); for (const b of L) { const dx = x - b.x, dz = z - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c; if (Math.abs(lx) > b.hx || Math.abs(lz) > b.hz) continue; const t = b.t ? b.y0 + (b.y1 - b.y0) * (lz / b.hz * .5 + .5) : b.y1; if (t <= y + step + (b.t ? .35 : 0) && t > h) h = t; } if (dyn) for (const b of dyn) { const dx = x - b.x, dz = z - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c; if (Math.abs(lx) <= b.hx && Math.abs(lz) <= b.hz && b.y1 <= y + step && b.y1 > h) h = b.y1; } return h; }
+  // دفع دائرة برا الحيطان. بيرجع true لو خبطت
+  push(o, r, y, h, step = .5, dyn) { let hit = false; const F = b => { if (b.y1 <= y + step || b.y0 >= y + h || b.t) return; const dx = o.x - b.x, dz = o.z - b.z, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c; const qx = cl(lx, -b.hx, b.hx), qz = cl(lz, -b.hz, b.hz); let ex = lx - qx, ez = lz - qz; const d = Math.hypot(ex, ez); if (d >= r) return; if (d > 1e-5) { ex *= (r - d) / d; ez *= (r - d) / d; } else { const px = b.hx + r - Math.abs(lx), pz = b.hz + r - Math.abs(lz); if (px < pz) { ex = px * Math.sign(lx || 1); ez = 0; } else { ez = pz * Math.sign(lz || 1); ex = 0; } } o.x += ex * b.c + ez * b.s; o.z += -ex * b.s + ez * b.c; hit = true; const l = Math.hypot(ex, ez) || 1; o.nx = (ex * b.c + ez * b.s) / l; o.nz = (-ex * b.s + ez * b.c) / l; o.hit = b; };
+    for (let k = 0; k < 2; k++) { for (const b of this.near(o.x, o.z)) F(b); if (dyn) for (const b of dyn) F(b); } return hit; }
+  // شعاع قصير للكاميرا: كم متر فاضي
+  ray(ax, ay, az, bx, by, bz, r = .2) { const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(2, Math.ceil(L / .3)); for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t; if (this.ground(x, z) > y - r) return (i - 1) / n; for (const b of this.near(x, z)) { if (y < b.y0 - r || y > (b.t ? b.y1 - 9 : b.y1) + r || (b.y1 - b.y0 < 1.2 && b.hx * b.hz < 2) || (b.hx < .3 && b.hz < .3)) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx + r && Math.abs(dx * b.s + dz * b.c) < b.hz + r) return (i - 1) / n; } } return 1; }
+  // هل في سقف فوق؟ (داخل بيت)
+  roof(x, y, z, h = 6) { for (const b of this.near(x, z)) { if (b.t || b.y0 < y + 1.2 || b.y0 > y + h) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hx && Math.abs(dx * b.s + dz * b.c) < b.hz) return true; } return false; }
+  probe(x, z, o) { // إضاءة المكان للمتحركين (من صورة إضاءة الأرض)
+    if (!this.pi) { const im = U.uGL.value.image, c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0, 512, 512); this.pi = q.getImageData(0, 0, 512, 512).data; } const i = (cl((x + 512) / 2 | 0, 0, 511) + cl((z + 512) / 2 | 0, 0, 511) * 512) * 4, d = this.pi; o[0] = .35 + .65 * d[i] / 255; o[1] = d[i + 1] / 255 * 1.6; o[2] = d[i + 2] / 255 * 1.6; return o; }
+}

@@ -1,0 +1,1 @@
+T={'asphalt': 0, 'road': 1, 'cross': 2, 'pave': 3, 'plaster': 4, 'stone': 5, 'concrete': 6, 'grass': 7, 'sand': 8, 'rock': 9, 'dirt': 10, 'roof': 11, 'wood': 12, 'parquet': 13, 'marble': 14, 'fwin': 15, 'fstone': 16, 'fbalc': 17, 'fglass': 18, 'fshop': 19, 'metal': 20, 'cobble': 21, 'stripe': 22, 'tatreez': 23, 'shelf': 24, 'fruit': 25, 'bark': 26, 'white': 27}
