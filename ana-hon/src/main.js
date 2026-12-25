@@ -3,16 +3,17 @@ import { loadWorld, buildWorld, makeGrass, setDay, U, R0, regionAt } from './gl.
 import { Phys } from './phys.js';
 import { loadChars, Actor, Cape, makeLantern } from './chars.js';
 import { buildProps, Thread, makeMotes, blobShadow, makeShade } from './props.js';
-import { LETTERS, T, SYM } from './story.js';
+import { LETTERS, T, SYM, drawSym } from './story.js';
 import { Store, Net } from './net.js';
 import { A } from './audio.js';
+import { Guide } from './guide.js';
 const $ = s => document.querySelector(s), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = new URLSearchParams(location.search), TEST = Q.has('test');
 const ls = { g(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, s(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 const NAME = { h: 'حمود', l: 'لولو' }, OT = { h: 'l', l: 'h' }, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), hyp = Math.hypot;
 const angd = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const diag = (k, m) => { try { window.__diag && window.__diag(k, m); } catch (e) {} };
 let ren, scene, cam, W, PH, PR, grass, motes, thread, S, net = null, mode = null, me = 'h', K, started = false, lvl = 0, pxr = 1;
-const P = {}, inp = { x: 0, y: 0, jump: 0, act: false, lamp: false }, view = { yaw: 0, pitch: .24, d: 5.0, dragT: 0, p: V(), l: V(), k: 0 };
+const P = {}, inp = { x: 0, y: 0, jump: 0, act: false, lamp: false }, view = { yaw: 0, pitch: .24, d: 5.0, dragT: 0, gx: 0, gy: 0, sens: 1, p: V(), l: V(), k: 0 };
 let time = 0, day = 0, dayT = 0, cs = null, paused = false, warm = new Float32Array(7).fill(.4), cur = null, sitHint = 0, stats = { t: 0, near: 0, hand: 0, res: 0 };
 // ===== الحالة =====
 const EM = ['mill', 'town', 'val', 'cas'], REGN = { mill: 2, town: 3, val: 4, cas: 5 };
@@ -55,8 +56,8 @@ function onKV(k, v, old, remote, quiet) {
 const JV = 6.0, GR = 14;
 function step(p, ix, iz, mag, dt, jump) {
   const down = p.down, sit = p.sit >= 0, busy = p.hold; if (down || sit || busy) mag = 0;
-  const boost = P[OT[p.w]].hand || p.hand ? 1.28 : 1, sp = (mag < .55 ? mag / .55 * 1.7 : 1.7 + (mag - .55) / .45 * 2.6) * boost, tx = mag > .08 ? ix * sp : 0, tz = mag > .08 ? iz * sp : 0, ac = p.gr ? 12 : 4.5, k = 1 - Math.exp(-ac * dt);
-  p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; if (mag > .08) { const a = Math.atan2(ix, iz); p.yaw += angd(a, p.yaw) * (1 - Math.exp(-11 * dt)); }
+  const boost = P[OT[p.w]].hand || p.hand ? 1.15 : 1, sp = (mag < .6 ? mag / .6 * 1.6 : 1.6 + (mag - .6) / .4 * 1.8) * boost, tx = mag > .08 ? ix * sp : 0, tz = mag > .08 ? iz * sp : 0, ac = p.gr ? (mag > .08 ? 8 : 13) : 3.8, k = 1 - Math.exp(-ac * dt);
+  p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; if (mag > .08) { const a = Math.atan2(ix, iz); p.yaw += angd(a, p.yaw) * (1 - Math.exp(-8.5 * dt)); }
   if (jump && (p.gr || p.air < .12) && !down && !busy && p.vy <= .1) { if (sit) p.sit = -1; p.vy = JV; p.gr = false; p.air = 1; if (p.w === me) A.jump(); }
   const ox = p.x, oz = p.z; p.x += p.vx * dt; p.z += p.vz * dt; PH.push(p, .3);
   let g = PH.ground(p.x, p.z, p.y), on = PH.on; const ty = W.groundY(p.x, p.z), dsk = hyp(p.x, p.z - 30) < 15.6;
@@ -93,7 +94,7 @@ function acts(p) {
 function ring(i) { S.set('_note', [i, Math.random()]); if (S.has('val')) return; const r = S.get('vr', 0), t = tune(r), I = S.get('_vi', []).slice(); I.push(i); const n = I.length; if (I[n - 1] !== t[n - 1]) { S.set('_vi', []); S.set('_vbad', Math.random()); } else if (n === t.length) { S.set('_vi', []); S.set('vr', r + 1); if (r + 1 >= 3) S.set('val', 1); } else S.set('_vi', I); }
 function hitStone(i) { A.stone(i); if (PR) PR.stones[i].hit = 1; }
 // ===== القنديل: ومضة قصيرة أو طويلة =====
-function lampPress(p, on) { if (p.down) return; if (on && !p.flare) { p.flare = true; p.ft = 0; A.flare(p.w, false); } else if (!on && p.flare) { p.flare = false; signal(p.w, p.ft > .38 ? 'L' : 'S'); } }
+function lampPress(p, on) { if (p.down) return; if (on && !p.flare) { tut.lamp = 1; p.flare = true; p.ft = 0; A.flare(p.w, false); } else if (!on && p.flare) { p.flare = false; signal(p.w, p.ft > .38 ? 'L' : 'S'); } }
 let sigT = { h: 0, l: 0 }; function signal(w, c) { if (!S.has('top') || S.has('end') || cs) return; const r = S.get('nr', 0), k = '_e_' + w; if (S.get('_ok_' + w, -1) >= r) return; const want = r >= 2 ? 'LLS' : patt(r)[w]; const e = (time - sigT[w] > 4.5 ? '' : S.get(k, '')) + c; sigT[w] = time; if (want.startsWith(e)) { if (e === want) { S.set(k, ''); S.set('_ok_' + w, r); if (S.get('_ok_' + OT[w], -1) >= r) { S.set('nr', r + 1); if (r + 1 >= 3) S.set('end', 1); } else if (w === me) toast(`وصلت إشارتك. دور ${NAME[OT[w]]}`); } else S.set(k, e); } else { S.set(k, ''); S.set('_nbad', Math.random()); } }
 // ===== الظلال =====
 const POST = [[16, -20], [36, -57], [54, -46.5], [-41, -53], [-62, -69], [-72, -83], [-69, 27], [-101, 1], [111, 14], [91, 13], [-8, -50], [-1, -77]]; let SH = [];
@@ -103,7 +104,7 @@ function shades(dt) {
     const lh = lampOn(P.h) && hyp(P.h.x - s.x, P.h.z - s.z, P.h.y - s.y) < 6.2, ll = lampOn(P.l) && hyp(P.l.x - s.x, P.l.z - s.z, P.l.y - s.y) < 6.2; s.lit += (((lh ? 1 : 0) + (ll ? 1 : 0)) / 2 - s.lit) * Math.min(1, dt * 5);
     if (s.net && !host) { s.x += (s.net[0] - s.x) * Math.min(1, dt * 8); s.z += (s.net[1] - s.z) * Math.min(1, dt * 8); s.hp = s.net[2]; } else {
       const both = lh && ll; s.hp = clamp(s.hp + (both ? -dt / 2.4 : dt / 5), 0, 1); if (s.hp <= 0) { S.set('s' + i, 1); return; }
-      let tx = s.hx, tz = s.hz, sp = 1.0; const hd = hyp(s.x - s.hx, s.z - s.hz); if (best && bd < 13 && hd < 20 && best.inv <= 0 && !cs) { tx = best.x; tz = best.z; sp = both ? .25 : lh || ll ? 1.15 : 2.5; } else { tx += Math.sin(time * .25 + i * 2) * 4; tz += Math.cos(time * .21 + i) * 4; }
+      let tx = s.hx, tz = s.hz, sp = 1.0; const hd = hyp(s.x - s.hx, s.z - s.hz); if (best && bd < 13 && hd < 20 && best.inv <= 0 && !cs) { tx = best.x; tz = best.z; sp = both ? .2 : lh || ll ? .9 : 1.8; } else { tx += Math.sin(time * .25 + i * 2) * 4; tz += Math.cos(time * .21 + i) * 4; }
       const d = hyp(tx - s.x, tz - s.z); if (d > .5) { s.x += (tx - s.x) / d * sp * dt; s.z += (tz - s.z) / d * sp * dt; const q = { x: s.x, y: s.y, z: s.z }; PH.push(q, .35); s.x = q.x; s.z = q.z; } }
     s.y = PH.ground(s.x, s.z, s.y + .6); for (const w of mine()) { const p = P[w]; if (!p.down && p.inv <= 0 && !cs && Math.abs(p.y - s.y) < 1.6 && hyp(p.x - s.x, p.z - s.z) < .85) knock(p); }
     if (bd < 9 && time - s.wh > 5) { s.wh = time; if (best && best.w === me) A.whisper(); }
@@ -134,11 +135,61 @@ function quests(dt) {
   // إيدين
   if ((h.hand || l.hand)) { stats.hand += dt; if (D > 3.6 || h.down || l.down) for (const w of mine()) P[w].hand = false; } if (D < 8) stats.near += dt; stats.t += dt;
 }
-function objective() {
-  const o = T.o; if (S.has('end')) return o.done + restObj(); if (S.has('top')) return S.get('nr', 0) >= 2 ? 'آخر رد. مثل ما كانوا يحكوا لبعض كل ليلة' : me === 'h' ? 'هدول ومضات لولو. احكيلها إياهم، واسألها عن ومضاتك' : 'هدول ومضات حمود. احكيله إياهم، واسأليه عن ومضاتك';
-  if (S.has('door')) return o.climb; if (nEm() === 4) return o.door; if (!S.has('met')) return P.l.x < 4 ? o.meet : o[me + '0']; if (!S.has('t0')) return o.t0; const p = P[me], r = regionAt(p.x, p.z);
-  for (const k of EM) if (S.has(k === 'town' ? 'khan' : k) && !S.has('e_' + k) && REGN[k] === r) return o.ember;
-  if (r === 2 && !S.has('mill') && p.x < -72) { if (!S.has('t1') && p.y < 19) return 'لولو تحرق العتمة اللي سادّة الطريق'; return Z.bas > .45 ? o.mill2 : o.mill1; } if (r === 3 && !S.has('khan')) return o.town; if (r === 4 && !S.has('val')) return S.has('t2') ? o.val : 'لولو تحرق العتمة عند مدخل الوادي'; if (r === 5 && !S.has('cas')) return p.y > 29 ? o.cas2 : o.cas; if (r === 0) return o.hub; return o.free(nEm());
+// ===== شو المطلوب مني هلأ: جملة وحدة، ومكان، ونسبة =====
+let guide = null; const seenG = new Map(), YT = 8.5;
+const PN = { mill: 'الطاحونة', town: 'البلدة', val: 'الوادي', cas: 'القلعة' };
+function goal() {
+  const p = P[me], H = me === 'h', q = other(), r = regionAt(p.x, p.z), g = (t, at, lab, o) => ({ t, at, lab, r: 2, ...o });
+  if (S.has('end')) { let b = null, d = 1e9; LETTERS.forEach((L, i) => { if (!S.has('L' + i) && L.pos) { const k = hyp(p.x - L.pos.x, p.z - L.pos.z); if (k < d) { d = k; b = L.pos; } } }); return g(T.o.done + restObj(), b && [b.x, b.y, b.z], 'رسالة'); }
+  if (S.has('top')) return g(S.get('nr', 0) >= 2 ? 'آخر رد: طويلة، طويلة، قصيرة' : H ? 'هدول ومضات لولو. احكيلها إياهم، واسألها عن ومضاتك' : 'هدول ومضات حمود. احكيله إياهم، واسأليه عن ومضاتك', null);
+  if (S.has('door')) { const s = K.stair; if (p.y < s[4] + .6) return g('اطلعوا درج المنارة سوا', [s[5] + s[2] * Math.sin(s[0]), s[4], s[6] + s[2] * Math.cos(s[0])], 'الدرج', { r: 1.6 }); const a = s[0] + Math.min(1, (p.y - s[4]) / s[3] + .09) * s[1] * 6.2832; return g('كمّلوا لفوق. لما يهبّ الليل، لازقوا ببعض', [s[5] + s[2] * Math.sin(a), Math.min(s[4] + s[3], p.y + 1.4), s[6] + s[2] * Math.cos(a)], 'لفوق', { nt: 1 }); }
+  if (nEm() === 4) return g('معكم الأربع جمرات. افتحوا باب المنارة', K.ldoor, 'باب المنارة', { r: 2.5 });
+  if (!S.has('met')) { if (H) return q.x < 4.2 ? g('خليك واقف. لولو جاية لعندك', [q.x, q.y, q.z], 'لولو', { nt: 1 }) : p.x > -2.5 ? g(mode === 'solo' ? 'قنديلك ماسك الجسر. اضغط «بدّل» فوق، واقطع بلولو' : 'خليك واقف هون، قنديلك ماسك الجسر للولو', null) : g('امشي لنص الجسر. قنديلك بيرجّعه', [0, 2.15, 86], 'الجسر', { r: 1 }); return p.x < 8 && hyp(q.x, q.z - 86) > 3.5 ? g(mode === 'solo' ? 'لازم قنديل حمود. اضغط «بدّل» فوق، ووقّفه بنص الجسر' : 'استني حمود ييجي عالجسر ويضوّيه', null) : p.x < 8 ? g('الجسر رجع! اقطعي لعند حمود', [q.x, q.y, q.z], 'حمود', { r: 1 }) : g('روحي لحافة الجسر المكسور', [6.6, 2.15, 86], 'الجسر', { r: 1 }); }
+  const burn = (k, w) => g(H ? `العتمة سادّة ${w}. لولو بتحرقها، رافقها` : `العتمة سادّة ${w}. قرّبي قنديلك منها واستني`, K.thorns[k], 'العتمة', { r: 3, bar: Z.burn[k] > .02 ? [Z.burn[k] / .84, 'عم تنحرق'] : null });
+  if (!S.has('t0')) return burn('t0', 'البوابة');
+  let k = EM.find(k => REGN[k] === r && !S.has('e_' + k)) || EM.find(k => !S.has('e_' + k)); const go = (at, o) => g(`روحوا سوا عال${PN[k].slice(2)}. معكم ${nEm()} من 4 جمرات`, p.z > 47 ? [0, 5.1, 42] : at, PN[k], p.z > 47 ? {} : o);
+  if (S.has(k === 'town' ? 'khan' : k)) { const e = PR.em[k]; return g('الجمرة صحيت! وقفوا جنبها سوا وخدوها', [e[0], e[1] - 1.2, e[2]], 'الجمرة', { r: 2 }); }
+  if (k === 'mill') {
+    if (!S.has('t1')) return p.x > -62 ? go(K.thorns.t1, { r: 3 }) : burn('t1', 'الطلعة'); if (Z.st ? Z.bas < .28 : Z.bas >= .97) Z.st = Z.st ? 0 : 1; const two = Z.st, w = Math.round(Z.bas * 100), held = H ? q.hold : p.hold, bar = two ? [Z.wh, 'الدولاب'] : [Z.bas, `الحوض ${w}%`];
+    if (H) return g(two ? 'الحوض تعبّى. وقّف قنديلك عند الكسر الثاني بالقناة' : 'وقّف قنديلك عند أول كسر بالقناة، والمي بتمشي', two ? K.gap2 : K.gap1, two ? 'الكسر الثاني' : 'الكسر الأول', { r: 2.5, bar });
+    return g(held ? 'ضلّي ماسكة الذراع' : two ? 'الحوض تعبّى. اسحبي الذراع الثاني وضلّي ماسكة' : 'اسحبي ذراع الخزان وضلّي ماسكة', two ? K.leverB : K.leverA, 'الذراع', { bar });
+  }
+  if (k === 'town') {
+    if (r !== 3 && p.y < 7) return go([36, YT, -50]); let b = -1, d = 1e9; K.glyphs.forEach((s, i) => { if (seenG.has(i)) return; const e = hyp(p.x - s[0], p.z - s[2]) + Math.abs(p.y - s[1]) * 1.5; if (e < d) { d = e; b = i; } });
+    if (b < 0) return g(H ? 'شفت اللوحات الأربع. احكوا لبعض، وركّبوا الرموز عالحجار. النقاط هي الترتيب' : 'شفتي اللوحات الأربع. احكوا لبعض، وركّبوا الرموز عالحجار. النقاط هي الترتيب', [47.2, YT, -59], 'باب الخان', { notes: 1 });
+    const s = K.glyphs[b], n = seenG.size, t = (H ? 'عند كل لوحة بتشوف نقاط، ولولو بتشوف رمز' : 'عند كل لوحة بتشوفي رمز، وحمود بيشوف نقاط') + `. معك ${n} من 4`; if (s[1] > 12 && (p.y < 13 || hyp(p.x - s[0], p.z - s[2]) > 9)) return b === 1 ? g('لوحة عالسطح. الدرج بيرجع بقنديل حمود، اطلعوا قراب', [40.6, YT, -67.6], 'الدرج', { r: 1.4, notes: 1 }) : g('لوحة عالسطح. درجات لولو الزرقا بتطلّعكم بالنط، قراب من بعض', [62.6, YT, -32.9], 'الدرجات', { r: 1.4, notes: 1 });
+    return g(t, [s[0] + Math.sin(s[3]) * 1.6, s[1] - 1.2, s[2] + Math.cos(s[3]) * 1.6], 'لوحة', { r: s[1] > 12 ? 2.6 : 1.4, notes: 1 });
+  }
+  if (k === 'val') {
+    if (!S.has('t2')) return r === 4 || hyp(p.x + 30, p.z + 43) < 16 ? burn('t2', 'مدخل الوادي') : go(K.thorns.t2, { r: 3.5 }); const v = S.get('vr', 0), n = tune(v).length, c = S.get('_vi', []).length, bar = c ? [c / n, `${c} من ${n}`] : null;
+    return H ? g(PR.oudOn ? 'احكي للولو الرموز اللي فوق العازف، بالترتيب' : 'وقّف جنب العازف بنص الساحة', K.oud, 'العازف', { r: 3.6, bar }) : g('حمود بيحكيلك الرموز، وانتي دقّي حجارها بالترتيب', [K.oud[0], K.oud[1], K.oud[2]], 'الحجار', { r: 6, bar });
+  }
+  if (p.y < 15) return go([106, 17, 17]); if (p.y > 29.5) { const b = H ? K.br1 : K.br2; return g(hyp(p.x - b[0], p.z - b[2]) < 2.3 ? (H ? 'طوّل على زر القنديل بنفس اللحظة مع لولو' : 'طوّلي على زر القنديل بنفس اللحظة مع حمود') : H ? 'روح لموقدك' : 'روحي لموقدك', b, 'موقدك', { r: 2, nt: 1, bar: Z.br > .02 ? [Z.br, ''] : null }); }
+  let i = p.y < 17.4 ? 0 : K.plats.findIndex(a => a[1] > p.y + .3); if (i < 0) return g('اطلعوا الدرج لسطح القلعة', [97, 30, 11], 'السطح', { nt: 1 }); const a = K.plats[i]; return g(a[3] === 'past' ? 'الحجر الأصفر بيرجع لما حمود يقرّب. نطّوا وضلّكم قراب' : a[3] === 'secret' ? 'الحجر الأزرق بيبيّن لما لولو تقرّب. نطّوا وضلّكم قراب' : 'اطلعوا القلعة نطّ، حجر حجر', [a[0], a[1], a[2]], i ? 'نطّ لهون' : 'أول حجر', { r: 2.3, nt: i > 0 });
+}
+const objective = () => goal().t;
+// أسهم الأرض وعلامة المكان
+const mv = V(); let mkL = ''; function guideUp(dt) {
+  const p = P[me], G = goal(), at = G.at, d = at ? hyp(p.x - at[0], p.z - at[2]) : 0, on = !!at && !cs && !letterOpen && !p.down, cl = me === 'h' ? [1, .68, .28] : [.42, .85, 1];
+  guide.up(dt, p, at, G.r, cl, on && !G.nt && d > 3.5); const e = $('#mk'), sh = on && d > Math.min(2.2, G.r + .4); e.classList.toggle('on', sh); if (!sh) return;
+  const w = document.body.clientWidth, h = document.body.clientHeight; mv.set(at[0], at[1] + (d > 12 ? 2.2 : 1.5), at[2]).applyMatrix4(cam.matrixWorldInverse); const bk = mv.z > -.2; let x, y; if (bk) { x = mv.x > 0 ? 9 : -9; y = -.2; } else { mv.applyMatrix4(cam.projectionMatrix); x = mv.x; y = mv.y; }
+  const mx = 1 - 124 / w, a = clamp(x, -mx, mx), b = clamp(y, -.12, .5), off = Math.abs(x) > mx || bk; e.style.transform = `translate(${(a * .5 + .5) * w}px,${(.5 - b * .5) * h}px) translate(-50%,-100%)`; e.lastElementChild.style.transform = off ? `rotate(${a > 0 ? -90 : 90}deg)` : '';
+  const l = `${G.lab} ${Math.round(d)} م`; if (l !== mkL) { mkL = l; e.firstElementChild.textContent = l; }
+}
+let ntK = ''; function goalUI(G) {
+  const b = $('#gb'), on = !!G.bar && !cs; b.classList.toggle('on', on); if (on) { b.querySelector('span').textContent = G.bar[1]; b.querySelector('i').style.width = clamp(G.bar[0], 0, 1) * 100 + '%'; }
+  // دفتر البلدة: كل واحد بيضل عنده اللي شافه بس
+  const n = $('#nt'), nn = !!G.notes && !cs; n.classList.toggle('on', nn); if (!nn) return; const k = me + mode + S.gen + [...seenG].join(); if (k === ntK) return; ntK = k; n.innerHTML = ''; K.glyphs.forEach((_, i) => { const e = document.createElement('div'), s = seenG.get(i) || ''; e.append('لوحة ' + 'أبجد'[i]); if (s.includes('l')) { const c = document.createElement('canvas'); c.width = c.height = 60; const x = c.getContext('2d'); x.strokeStyle = '#7fd4f2'; drawSym(x, PM[i].s, 30, 30, 30); e.append(c); } const t = document.createElement('b'); t.textContent = s.includes('h') ? '•'.repeat(PM[i].n + 1) : s ? '' : '؟'; e.append(t); n.append(e); });
+}
+// ===== أول دقيقة: خطوة خطوة، وتلميح لأول ظل =====
+const tut = { i: +(ls.g('hon_tut') || 0), look: 0, lamp: 0, w: 0, t: 0, el: '' };
+function hints(dt) {
+  const p = P[me], G2 = [['حرّك إبهامك الشمال: قليل بتمشي، ولآخره بتركض', '#joy', () => tut.w > 3], ['اسحب إصبعك على يمين الشاشة لتشوف حواليك', '', () => tut.look > 80 || tut.t > 14], ['اضغط زر القنديل: بيقوى ضوّك', '#blamp', () => tut.lamp || tut.t > 14], ['امشي على الأسهم المضوية، بتوصّلك للمطلوب', '', () => tut.t > 6]];
+  if (!cs && !$('#banner').classList.contains('on')) { tut.w += p.spd * dt; tut.t += dt; } const s = G2[tut.i], e = $('#tut'); let tx = '', el = ''; if (s && !cs && !letterOpen && !$('#banner').classList.contains('on')) { if (s[2]() && tut.t > 1) { tut.i++; tut.t = 0; tut.look = tut.lamp = tut.w = 0; ls.s('hon_tut', tut.i); A.ui(); } else { tx = me === 'l' ? s[0].replace('حرّك', 'حرّكي').replace('اسحب ', 'اسحبي ').replace('اضغط', 'اضغطي').replace(/^امشي/, 'امشي') : s[0]; el = s[1]; } }
+  if (!s && !tut.sh) { if (tut.st > 0) { tx = 'ظل قريب! وقفوا الاثنين جنبه، بقنديلين بيتحرر. لا تخلّوه يلمسكم'; if ((tut.st -= dt) <= 0) { tut.sh = 1; ls.s('hon_sh', 1); } } else if (!ls.g('hon_sh') && S.has('met') && !cs && SH.some((q, i) => !S.has('s' + i) && hyp(q.x - p.x, q.z - p.z) < 12)) tut.st = 7; }
+  if (tx !== tut.tx) { tut.tx = tx; if (tx) e.textContent = tx; e.classList.toggle('on', !!tx); } if (el !== tut.el) { document.querySelectorAll('.pu').forEach(x => x.classList.remove('pu')); if (el) $(el).classList.add('pu'); tut.el = el; }
+  // لوحات البلدة اللي قدر يقراها
+  if (S.has('t0') && !S.has('khan')) for (const w of mine()) { const q = P[w]; if (lampOn(q)) K.glyphs.forEach((s, i) => { if (hyp(q.x - s[0], q.y + 1.2 - s[1], q.z - s[2]) < 4.6 && Math.sin(s[3]) * (q.x - s[0]) + Math.cos(s[3]) * (q.z - s[2]) > .2) { const o = seenG.get(i) || ''; if (!o.includes(w)) { seenG.set(i, o + w); A.ui(); } } }); }
 }
 const restObj = () => { const n = LETTERS.filter((_, i) => !S.has('L' + i)).length; return n ? (n === 1 ? 'ضل رسالة وحدة ما قريتوها' : n === 2 ? 'ضل رسالتين ما قريتوهم' : `ضل ${n} رسايل ما قريتوها`) : 'اقعدوا وين ما بدكم'; };
 // ===== مشاهد =====
@@ -168,7 +219,7 @@ export function tick(dt) {
     if (p.sit >= 0) { const b = BEN[p.sit], o = other().sit === p.sit && me === 'l' ? .8 : -.2; const cx = Math.cos(b[3]), sx = Math.sin(b[3]); p.x = b[0] + cx * o + sx * .1; p.z = b[2] - sx * o + cx * .1; p.y = b[1] - .5; p.yaw = b[3]; p.vx = p.vz = 0; }
     if (p.hold && !inp.act && !(mode === 'solo' && p.latch)) p.hold = 0;
     for (const w of ['h', 'l']) { const q = P[w]; if (q.flare) q.ft += dt; q.lamp += ((q.down ? 0 : 1) - q.lamp) * Math.min(1, dt * 5); }
-    lampsPhys(); quests(dt); shades(dt); revive(dt);
+    lampsPhys(); quests(dt); shades(dt); revive(dt); hints(dt);
   }
   if (net) { if ((sendT -= dt) <= 0) { sendT = .083; sendP(); } } if ((saveT -= dt) <= 0) { saveT = 8; persist(); }
 }
@@ -189,7 +240,7 @@ function visuals(dt) {
   // الوقت والدفا
   dayT = S.has('end') ? (cs && cs.t < 5 ? .58 : 1) : S.has('top') ? .58 : nEm() * .13; day += clamp(dayT - day, -dt * .5, dt * (S.has('end') ? .07 : .05)); setDay(day); A.S.day = day; warm.forEach((v, i) => { const k = EM.find(k => REGN[k] === i), t = i === 0 ? .8 : i === 1 ? .55 + nEm() * .11 : i === 6 ? (nEm() === 4 ? 1 : .35) : S.has('e_' + k) ? 1.05 : .38; warm[i] += (t - v) * Math.min(1, dt * .8); U.uWarm.value[i] = warm[i]; });
   const gT = gustT >= 0 ? (gustT < 2.6 ? gustT / 2.6 : 1 - (gustT - 2.6) / 1.8) : 0; gustV += (gT - gustV) * Math.min(1, dt * 6); U.uGust.value = gustV; $('#gust').style.opacity = gustV * (P[me] && onStair(P[me]) ? .85 : .3);
-  props(dt); camera(dt); W.updateTrees(cam, dt); if (grass) grass.up(cam.position, 0, (x, y, z) => PH.solid(x, y + .25, z, .05));
+  props(dt); camera(dt); guideUp(dt); W.updateTrees(cam, dt); if (grass) grass.up(cam.position, 0, (x, y, z) => PH.solid(x, y + .25, z, .05));
   thread.up(V(P.h.x, P.h.y + 1.05, P.h.z), V(P.l.x, P.l.y + 1.0, P.l.z), cam.position, S.has('met') && dist(P.h, P.l) > 3 && !cs && (mode === 'solo' || !!P[OT[me]].seen)); if (thread.m.visible) thread.m.material.uniforms.uA4.value = .75;
   let ten = 0; SH.forEach((s, i) => { if (!S.has('s' + i)) ten = Math.max(ten, 1 - hyp(p.x - s.x, p.z - s.z) / 13); }); if (gustT >= 0 || (S.has('top') && !S.has('end'))) ten = Math.max(ten, .6); A.tick(clamp(1 - (W.groundY(p.x, p.z) - 2) / 10, .1, 1) * clamp(hyp(p.x, p.z) / 110, .35, 1), clamp(p.y / 30, .05, .6) + gustV * .6, S.has('met') ? ten : 0);
   if ((hudT -= dt) <= 0) { hudT = .12; hud(); }
@@ -218,14 +269,15 @@ function props(dt) {
 }
 function camera(dt) {
   const p = P[me]; if (cs) { cam.position.copy(view.p); cam.lookAt(view.l); view.k = 0; } else {
-    view.dragT -= dt; if (view.dragT <= 0 && p.spd > 1 && hyp(inp.x, inp.y) > .3) { const a = angd(p.yaw, view.yaw); if (Math.abs(a) < 2.3) view.yaw += a * Math.min(1, dt * .75); }
+    const q = 1 - Math.exp(-16 * dt), gx = view.gx * q, gy = view.gy * q; view.gx -= gx; view.gy -= gy; view.yaw -= gx; view.pitch = clamp(view.pitch + gy, -.5, 1.05);
+    view.dragT -= dt; if (view.dragT <= 0 && p.spd > 1 && inp.y > .25) { const a = angd(p.yaw, view.yaw); if (Math.abs(a) < 1.35) view.yaw += Math.sin(a) * .5 * dt; }
     if (P[me].sit >= 0 && view.dragT <= 0) { view.yaw += dt * .04; }
     const hy = p.down ? .7 : 1.55, tx = p.x, ty = p.y + hy, tz = p.z, cp = Math.cos(view.pitch), dx = -Math.sin(view.yaw) * cp, dy = Math.sin(view.pitch), dz = -Math.cos(view.yaw) * cp, sx = -Math.cos(view.yaw) * .42, sz = Math.sin(view.yaw) * .42; view.sy = view.sy === undefined || Math.abs(view.sy - ty) > 5 ? ty : view.sy + (ty - view.sy) * Math.min(1, dt * 9);
     let d = S.has('top') && !S.has('end') && p.y > 30 ? 6 : view.d, dd = .5; for (let k = .5; k <= d; k += .22) { if (PH.solid(tx + sx * Math.min(1, k) + dx * k, view.sy + dy * k, tz + sz * Math.min(1, k) + dz * k, .22)) break; dd = k; } view.cd = view.cd === undefined ? dd : dd < view.cd ? view.cd + (dd - view.cd) * Math.min(1, dt * 18) : view.cd + (dd - view.cd) * Math.min(1, dt * 3.5); const c = view.cd; const X = tx + sx * Math.min(1, c) + dx * c, Y = Math.max(view.sy + dy * c, .25), Zz = tz + sz * Math.min(1, c) + dz * c; view.k = Math.min(1, view.k + dt * 1.2); cam.position.set(X, Y, Zz); tmp.set(tx + sx, view.sy + .05, tz + sz); cam.lookAt(tmp.x - dx * 6, tmp.y - dy * 6, tmp.z - dz * 6); P[me].a.o.visible = c > .75; P[me].cape.m.visible = c > .75; }
   cam.updateMatrixWorld(); U.uCam.value.copy(cam.position);
 }
 let objTxt = ''; function hud() {
-  const p = P[me], q = other(), a = cs || letterOpen ? null : acts(p); cur = a; const b = $('#bact'); b.classList.toggle('on', !!a); if (a) $('#bact span').textContent = p.hold ? 'ماسك' : a.label; const o = objective(); if (o !== objTxt) { objTxt = o; const e = $('#obj'); e.classList.remove('on'); setTimeout(() => { e.textContent = o; e.classList.add('on'); }, 260); }
+  const p = P[me], q = other(), a = cs || letterOpen ? null : acts(p); cur = a; const b = $('#bact'); b.classList.toggle('on', !!a); if (a) $('#bact span').textContent = p.hold ? 'ماسك' : a.label; const G_ = goal(), o = G_.t; goalUI(G_); if (o !== objTxt) { objTxt = o; const e = $('#obj'); e.classList.remove('on'); setTimeout(() => { e.textContent = o; e.classList.add('on'); }, 260); }
   const D = dist(p, q), on = mode === 'solo' || (net && net.online()); $('#bhand').classList.toggle('on', S.has('met') && D < 2.6 && !p.down && !q.down && !cs); $('#bhand').classList.toggle('held', p.hand || q.hand); $('#pn').textContent = NAME[OT[me]]; $('#pd').textContent = !on ? 'مش موجود' + (me === 'h' ? 'ة' : '') : q.down ? 'قنديلها مطفي'.replace('ها', me === 'h' ? 'ها' : 'ه') : D > 12 ? Math.round(D) + ' م' : 'جنبك'; $('#pdot').className = on ? (q.down ? 'dn' : 'ok') : ''; $('#pt').classList.toggle(me === 'h' ? 'l' : 'h', true);
   $('#bswap').style.display = $('#bfol').style.display = mode === 'solo' ? '' : 'none'; if (mode === 'solo') $('#bfol span').textContent = q.fol ? 'استنى' : 'تعال'; $('#rv').classList.toggle('on', p.down || q.down && D < 2); $('#rvf').style.width = clamp((p.down ? p.rv || 0 : q.rv || 0) / 2 * 100, 0, 100) + '%';
   const sg = $('#sig'); const st = S.has('top') && !S.has('end') && !cs; sg.classList.toggle('on', st); if (st) { const r = S.get('nr', 0), n = r >= 2 ? 3 : 2 + r, e = S.get('_e_' + me, ''), ok = S.get('_ok_' + me, -1) >= r; let h = ''; for (let i = 0; i < n; i++) h += `<i class="${ok ? 'f L' : i < e.length ? 'f ' + e[i] : ''}"></i>`; if (sg._h !== h) { sg._h = h; sg.innerHTML = h; } }
@@ -234,7 +286,7 @@ let objTxt = ''; function hud() {
 // ===== تشغيل =====
 function swap() { if (mode !== 'solo' || cs) return; const p = P[me]; p.latch = !!p.hold; if (p.flare) { p.flare = false; } me = OT[me]; const q = P[me]; q.latch = false; q.fol = true; if (q.hold) q.hold = 0; view.yaw = q.yaw; view.sy = undefined; view.cd = undefined; A.ui(); hudT = 0; document.body.dataset.me = me; P.h.a.o.visible = P.l.a.o.visible = P.h.cape.m.visible = P.l.cape.m.visible = true; }
 function place() { for (const w of ['h', 'l']) { const p = P[w], s = S.get('p_' + w) || sp0(w); p.x = s[0]; p.y = s[1]; p.z = s[2]; p.yaw = w === 'h' ? 2.2 : -2.2; p.vx = p.vy = p.vz = 0; p.gr = true; p.safe = [...s]; p.down = false; p.sit = -1; p.hold = 0; p.hand = false; p.fol = true; } view.yaw = P[me].yaw; view.sy = view.cd = undefined; }
-function applyState() { PM = perm(); PR.setGlyphs(PM); for (const k of ['t0', 't1', 't2']) Z.burn[k] = S.has(k) ? 1 : 0; Z.bas = Z.wh = Z.f0 = Z.f1 = 0; day = S.has('end') ? 1 : S.has('top') ? .58 : nEm() * .13; SH.forEach((s, i) => { s.x = s.hx; s.z = s.hz; s.hp = 1; s.die = S.has('s' + i) ? 1 : 0; s.y = PH.ground(s.x, s.z, 40); s.net = null; }); nightK = S.has('top') && !S.has('end') ? 1 : 0; if (S.has('end')) PR.gh.salem.S.show = PR.gh.najma.S.show = true; else PR.gh.salem.S.show = PR.gh.najma.S.show = false; for (const k of EM) if (S.has('e_' + k)) PR.emb[k].position.copy(PR.emb[k].bas); $('#wform').style.display = ''; $('#wish').classList.remove('on'); $('#cred').classList.remove('on'); }
+function applyState() { PM = perm(); PR.setGlyphs(PM); for (const k of ['t0', 't1', 't2']) Z.burn[k] = S.has(k) ? 1 : 0; Z.bas = Z.wh = Z.f0 = Z.f1 = 0; day = S.has('end') ? 1 : S.has('top') ? .58 : nEm() * .13; SH.forEach((s, i) => { s.x = s.hx; s.z = s.hz; s.hp = 1; s.die = S.has('s' + i) ? 1 : 0; s.y = PH.ground(s.x, s.z, 40); s.net = null; }); nightK = S.has('top') && !S.has('end') ? 1 : 0; if (S.has('end')) PR.gh.salem.S.show = PR.gh.najma.S.show = true; else PR.gh.salem.S.show = PR.gh.najma.S.show = false; for (const k of EM) if (S.has('e_' + k)) PR.emb[k].position.copy(PR.emb[k].bas); seenG.clear(); Z.st = 0; $('#wform').style.display = ''; $('#wish').classList.remove('on'); $('#cred').classList.remove('on'); }
 async function begin(m) {
   mode = m; $('#menu').classList.remove('on'); $('#loadb').classList.add('on'); S = new Store(me); S.on = onKV; S.onreset = () => { if (started) { applyState(); place(); introCut(); } }; const loc = ls.g(m === 'solo' ? 'hon_solo' : 'hon_on'); if (loc) try { S.merge(JSON.parse(loc), true); } catch (e) {}
   if (m === 'on') { if (!net) net = new Net(ls.g('mk_room'), me, { p: gotP, kv: x => { S.merge(x); }, ev: x => { if (x === 'full') net.send('kv', S.full()); if (x === 'unhand') P[me].hand = P[OT[me]].hand = false; }, online: (on, was) => { if (on && !was) { net.send('kv', S.full()); if (started) { toast(`${NAME[OT[me]]} ${me === 'h' ? 'وصلت' : 'وصل'}`); A.hand(); } } if (!on) { P[OT[me]].seen = false; P[OT[me]].hold = 0; P[OT[me]].flare = false; } } }); S.out = x => net.send('kv', x); const d = await Promise.race([net.load(), new Promise(r => setTimeout(r, 5000, null))]); if (d) S.merge(d, true); setInterval(() => { if (net.online()) net.send('kv', S.full()); }, 5000); }
@@ -249,12 +301,12 @@ async function boot() {
   const bar = $('#lbar'); lvl = Q.has('q') ? +Q.get('q') : ls.g('hon_g') !== null ? +ls.g('hon_g') : /Android|iPhone|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer:coarse)').matches ? 0 : 2; const tr = ls.g('hon_try'); if (tr !== null) { lvl = 0; } ls.s('hon_try', 1);
   ren = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: lvl > 0, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.debug.checkShaderErrors = TEST; $('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); ls.s('hon_g', 0); persist(); $('#err').classList.add('on'); diag('hon-err', 'context lost l' + lvl); });
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(56, 2, .12, 900); const [{ J, buf }] = await Promise.all([loadWorld('./assets/', p => { bar.style.width = p * 80 + '%'; }), loadChars('./assets/').then(() => { bar.style.width = '90%'; })]);
-  K = J.mark; J.col.push([K.khan[0], K.khan[1] + 2, K.khan[2], .25, 2.4, 1.7, 0, 0, 'g:khan'], [0, 19.5, -95.5, 1.8, 2.8, .3, 0, 0, 'g:door']); W = buildWorld(scene, J, buf); W.disc = K.hubdisc; PH = new Phys(W); PR = buildProps(scene, W); thread = new Thread(scene); motes = makeMotes(scene, 150);
+  K = J.mark; J.col.push([K.khan[0], K.khan[1] + 2, K.khan[2], .25, 2.4, 1.7, 0, 0, 'g:khan'], [0, 19.5, -95.5, 1.8, 2.8, .3, 0, 0, 'g:door']); W = buildWorld(scene, J, buf); W.disc = K.hubdisc; PH = new Phys(W); PR = buildProps(scene, W); thread = new Thread(scene); guide = new Guide(scene, PH, W); motes = makeMotes(scene, 150);
   // نقاط على قواعد حجار الباب
   for (const w of ['h', 'l']) { const p = P[w] = newP(w); p.a = new Actor(scene, w); p.cape = new Cape(scene, w); p.lan = makeLantern(scene, w); p.bl = blobShadow(scene); }
   LETTERS.forEach(L => { const y = PH.ground(L.p[0], L.p[1], 60); const yy = PH.ground(L.p[0], L.p[1], W.groundY(L.p[0], L.p[1]) + .3); L.pos = V(L.p[0], yy, L.p[1]); PR.addPaper(L.p[0], yy, L.p[1]); }); SH = POST.map(([x, z], i) => ({ x, z, hx: x, hz: z, y: W.groundY(x, z), hp: 1, lit: 0, die: 0, wh: 0, m: makeShade(scene, i * 3.1) }));
   S = new Store(me); PM = perm(); setLevel(lvl); bar.style.width = '100%'; ren.compile(scene, cam); place(); ls.s('hon_try', null); $('#load').classList.remove('on'); menu(); if (!TEST) requestAnimationFrame(t => { last = t; frame(t); });
-  window.__hon = { P, S: () => S, K, W, PH, PR, Z, SH, inp, view, tick, visuals, begin, swap, cam, ren, scene, setMe: w => { me = w; }, get me() { return me; }, get cs() { return cs; }, endScene, acts, act: on => actPress(on), lamp: on => lampPress(P[me], on), hand: () => handPress(), closeLetter, tune, patt, get PM() { return PM; }, objective, get net() { return net; }, get mode() { return mode; }, shot: (n = 45) => { for (let i = 0; i < n; i++) visuals(1 / 30); ren.render(scene, cam); return $('#c').toDataURL('image/jpeg', .88); }, info: () => [ren.info.render.calls, ren.info.render.triangles], ready: 1, wish: t => sendWish(t), day: d => { day = d; } };
+  window.__hon = { P, S: () => S, K, W, PH, PR, Z, SH, inp, view, tick, visuals, begin, swap, cam, ren, scene, setMe: w => { me = w; }, get me() { return me; }, get cs() { return cs; }, endScene, acts, act: on => actPress(on), lamp: on => lampPress(P[me], on), hand: () => handPress(), closeLetter, goal, get guide() { return guide; }, tut, tune, patt, get PM() { return PM; }, objective, get net() { return net; }, get mode() { return mode; }, shot: (n = 45) => { for (let i = 0; i < n; i++) visuals(1 / 30); ren.render(scene, cam); return $('#c').toDataURL('image/jpeg', .88); }, info: () => [ren.info.render.calls, ren.info.render.triangles], ready: 1, wish: t => sendWish(t), day: d => { day = d; } };
 }
 function menu() { const room = ls.g('mk_room'), w = ls.g('mk_me'); if (/^[hl]$/.test(w || '')) me = w; $('#menu').classList.add('on'); $('#bon').disabled = !room || !w; $('#nokey').style.display = room && w ? 'none' : ''; $('#hello').textContent = room && w ? `أهلين ${NAME[me]}` : ''; const has = ls.g('hon_on') || ls.g('hon_solo'); $('#breset').style.display = has ? '' : 'none'; }
 // ===== لمس =====
@@ -262,9 +314,9 @@ function actPress(on) { inp.act = on; const p = P[me]; if (on) { if (letterOpen)
 function handPress() { const p = P[me], q = other(); if (p.hand || q.hand) { p.hand = false; if (mode === 'solo') q.hand = false; else net.send('ev', 'unhand'); } else if (dist(p, q) < 2.8) { p.hand = true; A.hand(); vib(30); } }
 function sendWish(t) { t = String(t || '').trim().slice(0, 140); if (!t) return; S.set('w_' + me, t); persist(); wishUI(); }
 function controls() {
-  const pt = e => view.turn ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY], J = $('#joy'), N = $('#knob'); let ji = null, jc = null, di = null, dl = null; const R = 52;
+  const pt = e => view.turn ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY], J = $('#joy'), N = $('#knob'); let ji = null, jc = null, di = null, dl = null; const R = 60;
   const z = $('#zone'); z.addEventListener('pointerdown', e => { A.unlock(); const [x, y] = pt(e), w = document.body.clientWidth; if (x < w * .45 && ji === null) { ji = e.pointerId; jc = [x, y]; J.style.left = x - 65 + 'px'; J.style.top = y - 65 + 'px'; J.style.bottom = 'auto'; J.classList.add('on'); } else if (di === null) { di = e.pointerId; dl = [x, y]; } try { z.setPointerCapture(e.pointerId); } catch (_) {} });
-  z.addEventListener('pointermove', e => { const [x, y] = pt(e); if (e.pointerId === ji) { let dx = x - jc[0], dy = y - jc[1], d = hyp(dx, dy); if (d > R * 1.5) { jc[0] += dx * (1 - R * 1.5 / d); jc[1] += dy * (1 - R * 1.5 / d); J.style.left = jc[0] - 65 + 'px'; J.style.top = jc[1] - 65 + 'px'; dx = x - jc[0]; dy = y - jc[1]; d = hyp(dx, dy); } const k = Math.min(1, d / R); if (d > 0) { inp.x = dx / d * k; inp.y = -dy / d * k; } N.style.transform = `translate(${inp.x * R}px,${-inp.y * R}px)`; } else if (e.pointerId === di) { view.yaw -= (x - dl[0]) * .0062; view.pitch = clamp(view.pitch + (y - dl[1]) * .0045, -.55, 1.15); dl = [x, y]; view.dragT = 2.6; } });
+  z.addEventListener('pointermove', e => { const [x, y] = pt(e); if (e.pointerId === ji) { let dx = x - jc[0], dy = y - jc[1], d = hyp(dx, dy); if (d > R * 1.5) { jc[0] += dx * (1 - R * 1.5 / d); jc[1] += dy * (1 - R * 1.5 / d); J.style.left = jc[0] - 65 + 'px'; J.style.top = jc[1] - 65 + 'px'; dx = x - jc[0]; dy = y - jc[1]; d = hyp(dx, dy); } const v = Math.min(1, d / R), k = v < .12 ? 0 : Math.pow((v - .12) / .88, 1.25); if (d > 0) { inp.x = dx / d * k; inp.y = -dy / d * k; N.style.transform = `translate(${dx / d * v * R}px,${dy / d * v * R}px)`; } } else if (e.pointerId === di) { view.gx += (x - dl[0]) * .0040 * view.sens; view.gy += (y - dl[1]) * .0028 * view.sens; tut.look += Math.abs(x - dl[0]); dl = [x, y]; view.dragT = 2.2; } });
   const up = e => { if (e.pointerId === ji) { ji = null; inp.x = inp.y = 0; N.style.transform = ''; J.classList.remove('on'); } if (e.pointerId === di) di = null; }; z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
   const hold = (s, a, b) => { const e = $(s); let on = false; e.addEventListener('pointerdown', v => { v.preventDefault(); A.unlock(); on = true; e.classList.add('dn'); try { e.setPointerCapture(v.pointerId); } catch (_) {} a(); }); const u = () => { if (!on) return; on = false; e.classList.remove('dn'); b && b(); }; e.addEventListener('pointerup', u); e.addEventListener('pointercancel', u); e.addEventListener('contextmenu', v => v.preventDefault()); };
   hold('#bjump', () => { inp.jump = 1; }); hold('#blamp', () => lampPress(P[me], true), () => lampPress(P[me], false)); hold('#bact', () => actPress(true), () => actPress(false)); hold('#bhand', handPress); hold('#bswap', swap); hold('#bfol', () => { const q = other(); q.fol = !q.fol; hudT = 0; A.ui(); });
@@ -272,6 +324,7 @@ function controls() {
   addEventListener('blur', () => { inp.x = inp.y = 0; for (const k in ky) ky[k] = 0; if (started) { lampPress(P[me], false); actPress(false); } }); addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (started) { persist(); if (net) net.save(() => S); } A.ctx && A.ctx.suspend(); } else A.ctx && A.ctx.resume(); });
   const click = (s, f) => $(s).addEventListener('click', () => { A.unlock(); A.ui(); f(); }); const fs = () => { try { if (!TEST && /Mobile|Android/i.test(navigator.userAgent)) { document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } } catch (e) {} };
   click('#bon', () => { fs(); begin('on'); }); click('#bsolo', () => { fs(); begin('solo'); }); click('#lclose', closeLetter); click('#bmenu', () => { $('#pause').classList.add('on'); renderList(); }); click('#bres', () => $('#pause').classList.remove('on')); click('#skip', () => { if (cs && !S.has('end')) endScene(); }); click('#credx', () => $('#cred').classList.remove('on')); click('#wsend', () => sendWish($('#wi').value)); click('#bmute', () => { const m = A.S.on; A.mute(m); $('#bmute').textContent = m ? 'شغّل الصوت' : 'سكّر الصوت'; }); click('#bout', () => { persist(); location.reload(); }); let rs = 0; click('#bnew', () => { if (!rs) { rs = 1; $('#bnew').textContent = 'متأكد؟ بتنمسح كل اللعبة'; setTimeout(() => { rs = 0; $('#bnew').textContent = 'من الأول'; }, 4000); return; } $('#pause').classList.remove('on'); S.reset(); persist(); });
+  const sens = v => { view.sens = +v; ls.s('hon_cam', v); document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('sel', b.dataset.cam === String(v))); }; sens(ls.g('hon_cam') || '1'); document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => sens(b.dataset.cam)));
   document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { ls.s('hon_g', b.dataset.g); setLevel(+b.dataset.g); }));
 }
 function renderList() { const e = $('#lets'); e.innerHTML = ''; LETTERS.forEach((L, i) => { const b = document.createElement('button'); b.textContent = S.has('L' + i) ? L.from : '…'; b.disabled = !S.has('L' + i); b.onclick = () => { $('#pause').classList.remove('on'); showLetter(i, S.has('end')); }; e.append(b); }); }
