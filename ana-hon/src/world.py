@@ -204,10 +204,11 @@ def house(cx,cz,w,d,H,yaw=0,y=None,dom=False,lay=MAS,tint=(1,1,1),lit=(1,1,1,1),
         if lampf and k in lampf: a,_,b=ff(W*.12,0,D/2); nx,nz=rot(0,1,fy); wall_lamp(a,yf+2.45,b,nx,nz)
         if vine and k in vine: a,_,b=ff(W*.28,0,D/2); nx,nz=rot(0,1,fy); boug(a,yf+.6,b,2.6,H-.3,nx,nz,HN*31+k)
     return yf,top
-def jar(x,z,s=1.0,y=None,t=(1.0,.72,.5)):
-    y=H1(x,z) if y is None else y
+DYN=[]
+def jar(x,z,s=1.0,y=None,t=(1.0,.72,.5)):   # بتندفع وبتنكسر: things.js
+    y=H1(x,z) if y is None else y; DYN.append([1,x,round(float(y),3),z,s,0]); return
     with on(lay=PLA,tint=t): lathe(x,y-.03,z,[(.12*s,0),(.27*s,.22*s),(.30*s,.42*s),(.2*s,.66*s),(.12*s,.74*s),(.16*s,.82*s),(.1*s,.80*s)],10)
-def crate(x,z,s=.7,yaw=0,y=None): y=H1(x,z) if y is None else y; box(x,y-.05,z,s,s,s,yaw,lay=WOO,s=1.2,sub=9,tint=(2.0,1.8,1.5))
+def crate(x,z,s=.7,yaw=0,y=None): y=H1(x,z) if y is None else y; DYN.append([0,x,round(float(y),3),z,s,yaw])
 def boat(x,z,yaw,s=1.0,col=(.30,.55,.75)):
     n=9; P=[];U=[]; prof=[(0,-.42),(.55,-.34),(.86,.05),(.98,.5)]; f=tf(x,z,yaw)
     for i in range(n):
@@ -602,5 +603,6 @@ hq=np.round(h*256).astype('<i2').tobytes(); mm=(np.clip(mask,0,1)*255).astype('u
 import zlib
 blob=b''.join(bufV)+hq+mm.tobytes()+terr.tobytes()+b''.join(bufI); open('../assets/world.bin','wb').write(blob)
 def rd(o): return round(o,3) if isinstance(o,float) else {k:rd(v) for k,v in o.items()} if isinstance(o,dict) else [rd(v) for v in o] if isinstance(o,(list,tuple)) else o
+MARK['dyn']=DYN
 json.dump(rd(dict(N=N,CS=CS,X0=X0,nv=vo,ni=io,groups=groups,col=COL,mark=json.loads(json.dumps(MARK,default=float)),trees=TREES,lamps=[[*map(float,l)] for l in LAMPS],sun=SUN.tolist())),open('../assets/world.json','w'),separators=(',',':'))
 print('verts',vo,'tris',io//3,'groups',len(groups),'cols',len(COL),'bin',len(blob)//1024,'KB z',len(zlib.compress(blob,6))//1024,'KB lamps',len(LAMPS),round(time.time()-T0,1),'s')

@@ -17,7 +17,10 @@ export class Guide {
   put(o) { const h = this.job.open; h.push(o); let i = h.length - 1; while (i) { const q = (i - 1) >> 1; if (h[q][0] <= h[i][0]) break; const c = h[i]; h[i] = h[q]; h[q] = c; i = q; } }
   pop() { const h = this.job.open, a = h[0], b = h.pop(); if (h.length) { h[0] = b; let i = 0; for (;;) { const l = 2 * i + 1; let m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (l + 1 < h.length && h[l + 1][0] < h[m][0]) m = l + 1; if (m === i) break; const c = h[i]; h[i] = h[m]; h[m] = c; i = m; } } return a; }
   work(ms, cap = 14000) {
-    const J = this.job; if (!J) return; const t0 = performance.now(); let k = 0;
+    if (!this.job) return; this.PH.nodyn = true; this.work_(ms, cap); this.PH.nodyn = false;
+  }
+  work_(ms, cap) {
+    const J = this.job; const t0 = performance.now(); let k = 0;
     while (J.open.length && J.n < cap) {
       if ((++k & 7) === 0 && performance.now() - t0 > ms) return; J.n++; const o = this.pop(), x = J.sx + o[1] * C, z = J.sz + o[2] * C, d = Math.hypot(x - J.t[0], z - J.t[2]), dd = d + Math.abs(o[3] - J.t[1]) * .8; if (dd < J.nd) { J.nd = dd; J.near = o; }
       if (d < J.r && Math.abs(o[3] - J.t[1]) < 3.2) { J.hit = 1; J.near = o; break; }

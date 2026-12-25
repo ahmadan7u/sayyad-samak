@@ -9,7 +9,9 @@ export class Phys {
     let o, r; if (c.length === 5) { o = { cyl: 1, x: c[0], z: c[1], r: c[2], y0: c[3], y1: c[4] }; r = c[2]; } else { o = { x: c[0], y: c[1], z: c[2], hx: c[3], hy: c[4], hz: c[5], c: Math.cos(c[6]), s: Math.sin(c[6]), k: c[7], act: c[8] || 0, yaw: c[6] }; r = Math.hypot(c[3], c[5]); }
     o.q = -1; this.items.push(o); const C = this.C, g = this.G; for (let i = Math.floor((o.x - r - 1) / C); i <= Math.floor((o.x + r + 1) / C); i++) for (let j = Math.floor((o.z - r - 1) / C); j <= Math.floor((o.z + r + 1) / C); j++) { const k = i * 1000 + j; g.has(k) ? g.get(k).push(o) : g.set(k, [o]); } return o;
   }
-  near(x, z) { return this.G.get(Math.floor(x / this.C) * 1000 + Math.floor(z / this.C)) || []; }
+  near(x, z) {
+    const a = this.G.get(Math.floor(x / this.C) * 1000 + Math.floor(z / this.C)) || []; const D = this.dyn; if (!D || this.nodyn) return a; let b = null; for (const o of D) if (Math.abs(o.x - x) < 1.6 && Math.abs(o.z - z) < 1.6) (b ||= a.slice()).push(o); return b || a;
+  }
   live(o, x, y, z) {
     const a = o.act; if (!a) return true; const L = this.L;
     if (a === 'past') return L.rh > 0 && Math.hypot(x - L.h.x, y + .2 - L.h.y, z - L.h.z) < L.rh - .5;
