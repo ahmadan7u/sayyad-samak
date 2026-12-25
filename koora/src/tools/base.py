@@ -44,6 +44,6 @@ def shape(g, age, muscle, weight):
     pos /= 10.0
     pt = lambda s: pos[rig['cubes'][s['cube']]].mean(0) if 'cube' in s else pos[s['mean']].mean(0)
     return pos, np.array([pt(b['head']) for b in bones]), np.array([pt(b['tail']) for b in bones])
-SHAPES = dict(m=(1, .42, .80, .34), f=(0, .40, .66, .33))
+SHAPES = dict(m=(1, .42, .66, .10), f=(0, .40, .62, .20))
 def skel(k):
     pos, h, t = shape(*SHAPES[k]); ix = [names.index(n) for n in KEEP]; fl = pos[:, 1].min(); return pos, h, t, ix

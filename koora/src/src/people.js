@@ -12,8 +12,8 @@ const TW = 82, NB = 22;
 let P, A, pb, ab; const CL = {}; const IDX = {};
 const SW = {};
 export async function loadPeople(base, tick = () => {}) {
-  const j = async u => { const r = await fetch(base + u); if (!r.ok) throw new Error(u); tick(); return r; };
-  const tl = new THREE.TextureLoader(); const tx = u => new Promise((ok, no) => tl.load(base + u, t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; tick(); ok(t); }, undefined, no));
+  const j = async u => { const r = await fetch(base + u + '?v=' + (window.__v || '')); if (!r.ok) throw new Error(u); tick(); return r; };
+  const tl = new THREE.TextureLoader(); const tx = u => new Promise((ok, no) => tl.load(base + u + '?v=' + (window.__v || ''), t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; tick(); ok(t); }, undefined, no));
   let T; [P, pb, A, ab, ...T] = await Promise.all([j('people.json').then(r => r.json()), j('people.bin').then(r => r.arrayBuffer()), j('anim.json').then(r => r.json()), j('anim.bin').then(r => r.arrayBuffer()), tx('m.webp'), tx('f.webp'), tx('mh.webp'), tx('fh.webp')]);
   P.tex = { m: T[0], f: T[1], mh: T[2], fh: T[3] };
   P.bones.forEach((b, i) => IDX[b] = i); P.bones.forEach((b, i) => SW[i] = IDX[b.endsWith('_l') ? b.slice(0, -1) + 'r' : b.endsWith('_r') ? b.slice(0, -1) + 'l' : b]);
@@ -23,7 +23,8 @@ export async function loadPeople(base, tick = () => {}) {
     const m = new Float32Array(d.length); for (let k = 0; k < f; k++) { const b = k * 91; m[b] = -d[b]; m[b + 1] = d[b + 1]; m[b + 2] = d[b + 2]; for (let i = 0; i < NB; i++) { const s = b + 3 + SW[i] * 4, t = b + 3 + i * 4; m[t] = d[s]; m[t + 1] = -d[s + 1]; m[t + 2] = -d[s + 2]; m[t + 3] = d[s + 3]; } }
     CL[n + 'M'] = { n: n + 'M', f, loop: !!loop, ev, d: m, dur: CL[n].dur };
   }
-  for (const g of 'mf') { const h = P[g].heads; P[g].off = P.parents.map((p, i) => p < 0 ? h[i] : [h[i][0] - h[p][0], h[i][1] - h[p][1], h[i][2] - h[p][2]]); P[g].leg = h[IDX.pelvis][1] / P.m.heads[IDX.pelvis][1]; }
+  for (const g of 'mf') { const h = P[g].heads; P[g].off = P.parents.map((p, i) => p < 0 ? h[i] : [h[i][0] - h[p][0], h[i][1] - h[p][1], h[i][2] - h[p][2]]); P[g].leg = h[IDX.pelvis][1] / .94234; // طول الحوض اللي انعملت عليه الحركات
+    }
   return P;
 }
 export const clips = CL, bones = IDX, info = () => P;
@@ -66,6 +67,11 @@ export class Anim {
     const kl = 1 - Math.exp(-dt * 7); this.lean += (Math.max(-.38, Math.min(.38, -dh * sp * .012)) - this.lean) * kl; this.pitch += (Math.max(-.16, Math.min(.2, ac * .016 + sp * .009)) - this.pitch) * kl;
     const lk = Math.max(-1.15, Math.min(1.15, st.look || 0)); this.look += (lk - this.look) * (1 - Math.exp(-dt * 8)); if (free > .1 || st.lookAlways) { rotLocal(o, IDX.head, 1, this.look * .55); rotLocal(o, IDX.neck_01, 1, this.look * .3); rotLocal(o, IDX.spine_03, 1, this.look * .15); }
     if (st.nod) { rotLocal(o, IDX.head, 0, st.nod * .5); rotLocal(o, IDX.spine_02, 0, st.nod * .5); rotLocal(o, IDX.spine_01, 0, st.nod * .3); }
+    if (st.sk) { // مهارة: رجل بتلف حوالين الكورة والدراعين مفتوحين
+      const u = st.sku, w = Math.sin(Math.min(1, u * 1.15) * Math.PI), m = st.sk === 'stepM' ? -1 : 1, L = m > 0 ? '_l' : '_r', R = m > 0 ? '_r' : '_l';
+      if (st.sk === 'spin') { rotLocal(o, IDX.thigh_r, 0, -.55 * w); rotLocal(o, IDX.calf_r, 0, .8 * w); } else if (st.sk === 'drag') { rotLocal(o, IDX.thigh_r, 0, -.7 * w); rotLocal(o, IDX.calf_r, 0, .5 * w); } else { const q = Math.sin(Math.min(1, u * 1.8) * Math.PI); rotLocal(o, IDX['thigh' + L], 0, -.6 * q); rotLocal(o, IDX['thigh' + L], 2, .5 * m * Math.sin(Math.min(1, u * 1.8) * 6.283)); rotLocal(o, IDX.spine_02, 2, -.22 * m * q); }
+      rotLocal(o, IDX.upperarm_l, 2, .5 * w); rotLocal(o, IDX.upperarm_r, 2, -.5 * w); rotLocal(o, IDX.spine_01, 0, .16 * w);
+    }
     this.solve(st, free);
   }
   solve(st, free = 1) {

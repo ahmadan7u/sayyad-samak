@@ -17,8 +17,17 @@ def normals(p, tri):
 def rot(ax, a):
     ax = ax / np.linalg.norm(ax); x, y, z = ax; c, s = math.cos(a), math.sin(a); K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + s * K + (1 - c) * K @ K
 
+def athlete(k, pos, heads, tails, kix):
+    # جسم لاعب كورة: رجلين أطول، جذع أنحف، راس أصغر شوي. نفس التحويل للجسم والعظام
+    fl = pos[:, 1].min(); H = lambda n: heads[names.index(n)].copy(); pv, nk, sh = H('pelvis')[1], H('neck_01'), abs(H('upperarm_l')[0]); leg, tor, hd = (1.115, 1.0, .94) if k == 'm' else (1.12, 1.01, .94)
+    def f(p):
+        q = p.copy(); y = p[:, 1]; a = fl + (pv - fl) * leg; n = a + (nk[1] - pv) * tor
+        q[:, 1] = np.where(y < pv, fl + (y - fl) * leg, np.where(y < nk[1], a + (y - pv) * tor, n + (y - nk[1]) * hd))
+        up = np.clip((y - nk[1] + .02) / .06, 0, 1); q[:, 0] *= 1 - (1 - hd) * up; q[:, 2] = nk[2] + (p[:, 2] - nk[2]) * (1 - (1 - hd) * up)
+        t = np.clip((y - pv + .12) / .12, 0, 1) * (1 - up); s = (.875 if k == 'm' else .92); q[:, 0] -= np.sign(p[:, 0]) * np.minimum(np.abs(p[:, 0]), sh) * (1 - s) * t; q[:, 2] -= (p[:, 2] - nk[2]) * (1 - s) * t * (np.abs(p[:, 0]) < sh); return q
+    return f(pos), f(heads), f(tails), kix
 def build(k):
-    pos, heads, tails, kix = skel(k)
+    pos, heads, tails, kix = athlete(k, *skel(k))
     def item(id):
         inf = J(f'items/{id}.json'); b = B(f'items/{id}.bin.gz'); L = inf['layout']; v = {q: view(b, L[q]) for q in L}
         refs = v['refs'].reshape(-1, 3); w = v['weights'].reshape(-1, 3); off = v['offsets'].reshape(-1, 3).astype('f8'); sc = inf['scale']
@@ -45,9 +54,9 @@ def build(k):
     H = lambda n: heads[names.index(n)]; L = bi['layout']; src = view(bb, L['source']); tri = view(bb, L['indices']).reshape(-1, 3); D = np.zeros((N, len(bones)))
     for q in range(4): np.add.at(D, (np.arange(N), bj[:, q]), bw[:, q])
     # الشورت: من سطح الجسم نفسه، موسّع لبرا ومقصوص فوق الركبة
-    knee = H('calf_l')[1]; crotch = H('thigh_l')[1] - .10; newlow = knee + .125; waist = H('spine_01')[1] + .04; armless = np.abs(pos[:, 0]) < .26
+    knee = H('calf_l')[1]; crotch = H('thigh_l')[1] - .10; newlow = knee + .165; waist = H('spine_01')[1] + .04; armless = np.abs(pos[:, 0]) < .26
     bp = pos[src]; bn = normals(bp, tri); my = src[tri]; keep = armless[my].all(1) & (pos[my, 1].max(1) > newlow) & (pos[my, 1].min(1) < waist); used = np.unique(tri[keep]); rm = np.full(len(src), -1); rm[used] = np.arange(len(used)); sp = bp[used].copy(); sn = bn[used]; t = np.clip((crotch + .12 - sp[:, 1]) / (crotch + .12 - newlow), 0, 1)
-    off = .010 + .026 * t; d = sn * off[:, None]; d[:, 1] *= .2; inner = np.sign(sp[:, 0]) * sn[:, 0] < -.2; d[inner] *= .45; sp += d; sp[:, 1] = np.clip(sp[:, 1], newlow, waist); m = (t > .3) & (np.abs(sp[:, 0]) < .008); sp[m, 0] = np.where(bp[used][m, 0] >= 0, .008, -.008)
+    off = .008 + .019 * t; d = sn * off[:, None]; d[:, 1] *= .2; inner = np.sign(sp[:, 0]) * sn[:, 0] < -.2; d[inner] *= .45; sp += d; sp[:, 1] = np.clip(sp[:, 1], newlow, waist); m = (t > .3) & (np.abs(sp[:, 0]) < .008); sp[m, 0] = np.where(bp[used][m, 0] >= 0, .008, -.008)
     shorts = dict(p=sp, uv=np.stack([np.clip(sp[:, 0] * 1.6 + .5, 0, 1), np.clip((sp[:, 1] - newlow) / (waist - newlow), 0, 1)], 1), tri=rm[tri[keep]], D=D[src][used], tex='cortu_jeans_shorts.webp')
     # البلوزة: فوق الشورت وأوسع شوي
     n_ = normals(shirt['p'], shirt['tri']); y = shirt['p'][:, 1]; bot = y.min(); lw = np.clip((bot + .22 - y) / .14, 0, 1)[:, None]; shirt['p'] += n_ * (.004 + .007 * lw); shirt['p'][:, 1] -= .05 * np.clip((bot + .12 - y) / .12, 0, 1)

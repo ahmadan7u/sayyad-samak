@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Squad, U, bones, loadPeople } from './people.js';
 import { buildStadium, makeBall, drawAds, col } from './stadium.js';
-import { ACT, FL } from './sim.js';
+import { ACT, FL, SKT } from './sim.js';
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const A2C = { high: 'high', diveM: 'diveM' };
 export class View {
@@ -29,7 +29,7 @@ export class View {
     this.t += dt; U.uTime.value = this.t; const Q = this.squad.people, P = this.prev, hd = a[113], bx = a[110], by = a[111], bz = a[112]; const sdt = a[115] - (this.pt === undefined ? a[115] : this.pt); this.pt = a[115]; const step = o.dt === undefined ? dt : o.dt;
     for (let i = 0; i < Q.length; i++) {
       const p = Q[i], k = i * 5, V = i * 2; const x = a[k], z = a[k + 1]; if (P && !o.cut && step > 0) { let vx = (x - P[k]) / step, vz = (z - P[k + 1]) / step; if (Math.hypot(vx, vz) > 14) { vx = vz = 0; } const s = 1 - Math.exp(-step * 16); this.vel[V] += (vx - this.vel[V]) * s; this.vel[V + 1] += (vz - this.vel[V + 1]) * s; } else if (o.cut) { this.vel[V] = this.vel[V + 1] = 0; }
-      let act = ACT[a[k + 3]] || ''; const h = a[k + 2]; const st = p.st || (p.st = {}); st.x = x; st.z = z; st.y = 0; st.h = h; st.vx = this.vel[V]; st.vz = this.vel[V + 1]; st.act = act === '' ? null : act; st.at = a[k + 4]; st.snap = o.cut; st.gp = hd === i && !a[114] && act === '' ? a[116] : -1; st.up = null; st.idle = null; st.nod = 0;
+      let act = ACT[a[k + 3]] || ''; const h = a[k + 2]; const st = p.st || (p.st = {}); st.x = x; st.z = z; st.y = 0; st.h = h; st.vx = this.vel[V]; st.vz = this.vel[V + 1]; st.sk = SKT[act] ? act : null; st.sku = st.sk ? Math.min(1, a[k + 4] / SKT[act]) : 0; if (st.sk) act = ''; st.act = act === '' ? null : act; st.at = a[k + 4]; st.snap = o.cut; st.gp = hd === i && !a[114] && act === '' ? a[116] : -1; st.up = null; st.idle = null; st.nod = 0;
       const far = Math.hypot(st.vx, st.vz) < .5; if (o.calm && far) st.idle = 'stand'; else if (far && (Math.hypot(bx - x, bz - z) > 7 || hd === i)) st.idle = 'stand'; if (p.gk && !o.calm && !act && Math.hypot(st.vx, st.vz) < 1.4) st.idle = 'gkset'; if (hd === i && a[114]) { st.up = 'hold'; st.idle = null; } if (act === 'jump') { st.nod = Math.max(0, 1 - Math.abs(st.at - .55) * 5); } if (o.wide === i && !act) st.up = 'wide';
       const la = wrap(Math.atan2(bx - x, bz - z) - h); st.look = Math.abs(la) < 2 ? la : 0; if (act === 'arms' || act === 'win' || act === 'lift') st.look = 0; p.hide = o.hide && o.hide(i); if (!p.hide) p.an.update(st, Math.max(step, 0));
     }
@@ -50,7 +50,7 @@ export class View {
   }
   camera(a, o, dt) {
     const c = o.cam || { m: 'tele' }, bx = a[110], by = a[111], bz = a[112]; let px, py, pz, lx, ly, lz, f = 28, k = 3.2;
-    if (c.m === 'tele') { const lead = cl((c.vx || 0) * .55, -7, 7); let tx = cl(bx + lead, -43, 43), tz = bz * .72; if (c.p) { tx = tx * .72 + cl(c.p[0], tx - 16, tx + 16) * .28; tz = tz * .8 + c.p[1] * .72 * .2; } if (c.goal) tx = cl(tx + c.goal, -46, 46); const zo = (c.zoom || 1) * (1 + Math.abs(c.goal || 0) * .006); px = tx * .93; py = 15.5 * zo; pz = tz + 31 * zo; if (c.low) tz += 6.5; lx = tx; ly = 0; lz = tz - .5; f = 29; k = 2.3; }
+    if (c.m === 'tele') { const lead = cl((c.vx || 0) * .55, -7, 7); let tx = cl(bx + lead, -43, 43), tz = bz * .72; if (c.p) { tx = tx * .72 + cl(c.p[0], tx - 16, tx + 16) * .28; tz = tz * .8 + c.p[1] * .72 * .2; } tz += Math.max(0, bz - 14) * .36; if (c.goal) tx = cl(tx + c.goal, -46, 46); const zo = (c.zoom || 1) * (1 + Math.abs(c.goal || 0) * .006); px = tx * .93; py = 15.5 * zo; pz = tz + 31 * zo; if (pz > 50) { py += (pz - 50) * .62; pz = 50; } /* ما تدخل الكاميرا بالمدرج */ if (c.low) tz += 6.5; lx = tx; ly = 0; lz = tz - .5; f = 29; k = 2.3; }
     else if (c.m === 'fixed') { [px, py, pz] = c.p; [lx, ly, lz] = c.l; f = c.f || 30; k = c.k || 99; }
     if (o.cut || c.cut) k = 1e3; const s = 1 - Math.exp(-dt * k); this.cp.x += (px - this.cp.x) * s; this.cp.y += (py - this.cp.y) * s; this.cp.z += (pz - this.cp.z) * s; this.cl.x += (lx - this.cl.x) * s; this.cl.y += (ly - this.cl.y) * s; this.cl.z += (lz - this.cl.z) * s; this.cf += (f - this.cf) * s; this.shake *= Math.exp(-dt * 5); const q = this.cam; q.position.copy(this.cp); if (this.shake > .01) { q.position.x += Math.sin(this.t * 61) * this.shake * .22; q.position.y += Math.sin(this.t * 53) * this.shake * .16; } q.lookAt(this.cl); if (Math.abs(q.fov - this.cf) > .01 || this.asp !== q.aspect) { q.fov = this.cf; this.asp = q.aspect; q.updateProjectionMatrix(); } this.yaw = Math.atan2(this.cl.x - this.cp.x, this.cl.z - this.cp.z);
   }
