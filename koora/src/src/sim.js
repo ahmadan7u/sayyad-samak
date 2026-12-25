@@ -8,10 +8,11 @@ const EV = { shot: .32, pass: .30, drive: .28, throwin: .64 };
 //        x دفاع، x هجوم، z ، دور
 export const SLOTS = [[-50, -46, 0, 'G'], [-37, 14, -24, 'D'], [-41, 2, -8, 'D'], [-41, 2, 8, 'D'], [-37, 14, 24, 'D'], [-30, 17, 0, 'M'], [-26, 30, -13, 'M'], [-26, 30, 13, 'M'], [-12, 42, -25, 'F'], [-6, 44, 0, 'F'], [-12, 42, 25, 'F']];
 export const DIFF = [
-  { think: .55, pass: 1.9, shot: 1.75, tackle: .24, press: 1, gk: 2.0, run: .90, bold: .45, react: .34, mark: .3, steal: .5 },
-  { think: .38, pass: 1.1, shot: 1.3, tackle: .36, press: 1, gk: 1.6, run: .96, bold: .7, react: .26, mark: .42, steal: .62 },
-  { think: .32, pass: .9, shot: 1.15, tackle: .41, press: 2, gk: 1.45, run: .98, bold: .78, react: .20, mark: .55, steal: .74 },
-  { think: .20, pass: .5, shot: .75, tackle: .60, press: 2, gk: 1.05, run: 1.04, bold: 1, react: .16, mark: .68, steal: .82 }];
+  { think: .55, pass: 1.9, shot: 1.75, tackle: .24, press: 1, gk: 2.0, run: .90, bold: .45, react: .34, dive: .78, mark: .3, steal: .5 },
+  { think: .38, pass: 1.1, shot: 1.3, tackle: .40, press: 1, gk: 1.6, run: .96, bold: .86, react: .26, dive: .9, mark: .42, steal: .62 },
+  { think: .28, pass: .9, shot: 1.15, tackle: .41, press: 2, gk: 1.45, run: 1.0, bold: .92, react: .20, dive: 1, mark: .55, steal: .74 },
+  { think: .20, pass: .5, shot: .75, tackle: .60, press: 2, gk: 1.05, run: 1.04, bold: 1, react: .16, dive: 1.08, mark: .68, steal: .82 }];
+export const cad = sp => Math.max(.62, Math.min(1.45, sp < 1.7 ? .85 + (sp - .35) * .2 : 1.1 + (sp - 1.7) * .085)) / .95; // دورات الركض بالثانية
 const hyp = Math.hypot, cl = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function stepBall(b, dt) { // حركة الكورة لحالها
   const s = hyp(b.vx, b.vy, b.vz);
@@ -50,7 +51,7 @@ export class Sim {
   // ---------- بداية اللعب والكرات الثابتة
   setup(kind, team, x, z) {
     this.kind = kind; this.kt = 0; this.ph = 'set'; this.inNet = 0; this.pt = 0; const b = this.b; Object.assign(b, { x, y: BR, z, vx: 0, vy: 0, vz: 0, cur: 0 }); this.own = -1; this.hands = false; this.shot = null; this.off = null; this.poss = team; this.last = team; this.setTeam = team; this.rcv = -1; this.lastK = null;
-    const d = this.dir[team], P = this.P; for (const p of P) { p.act = ''; p.at = 0; p.kick = null; p.buf = null; p.busy = 0; p.noball = 0; p.vx = p.vz = 0; p.run = 0; p.cool = 0; const a = this.anchor(p, x, z, p.team === team); p.x = a[0]; p.z = a[1]; p.h = Math.atan2(x - p.x, z - p.z); }
+    const d = this.dir[team], P = this.P; for (const p of P) { p.act = ''; p.at = 0; p.kick = null; p.buf = null; p.tc = null; p.busy = 0; p.noball = 0; p.vx = p.vz = 0; p.run = 0; p.cool = 0; const a = this.anchor(p, x, z, p.team === team); p.x = a[0]; p.z = a[1]; p.h = Math.atan2(x - p.x, z - p.z); }
     let tk = -1; const near = (f) => { let q = -1, m = 1e9; for (const p of P) if (p.team === team && f(p)) { const e = hyp(p.x - x, p.z - z); if (e < m) { m = e; q = p.i; } } return q; };
     const hs = this.H.filter(h => h.team === team);
     if (kind === 'kickoff') {
@@ -83,7 +84,7 @@ export class Sim {
     let x = s[0] + (s[1] - s[0]) * u + (att ? 4 : -3), z = s[2] * (att ? 1.05 : .74) + bz * (att ? .16 : .34); if (!att && p.role !== 'F') x = Math.min(x, X + 4);
     if (p.role === 'D') x = Math.min(x, att ? 14 : 8); return [cl(x, -47, 49) * d, cl(z, -32, 32)];
   }
-  gkPos(p, bx, bz) { const d = this.dir[p.team], gx = -d * FL, dx = bx - gx, l = hyp(dx, bz) || 1; const o = l > 62 ? 10 : l > 40 ? 5 : cl(.9 + l * .085, .9, 3.4); return [gx + dx / l * o, cl(bz / l * o * 1.0, -3, 3)]; }
+  gkPos(p, bx, bz) { const d = this.dir[p.team], gx = -d * FL, dx = bx - gx, l = hyp(dx, bz) || 1, o = l > 60 ? 9 : l > 36 ? 2.4 + (l - 36) * .27 : cl(.7 + l * .055, .9, 2.4); return [gx + dx / l * o, cl(bz / l * o, -2.9, 2.9)]; } // بينصّف الزاوية بين الكورة والقايمين
   // ---------- الخطوة
   train(on, x, z, own) { // التدريب: اللاعبين بالقائمة بس هن اللي بالملعب
     this.dir = [1, -1]; this.setup('kickoff', 0, 0, 0); this.ph = 'play'; this.kind = 'open'; this.taker = -1; this.tr = { on, out: false, goal: false }; this.off = null; for (const p of this.P) { const q = on[p.i]; p.vx = p.vz = 0; if (q) { p.x = q[0]; p.z = q[1]; p.h = q[2] || 0; p.act = ''; } }
@@ -118,7 +119,7 @@ export class Sim {
   anims(dt) { for (const p of this.P) { p.vx *= .9; p.vz *= .9; this.anim1(p, dt); } }
   anim1(p, dt) { if (!p.act) return; p.at += dt; const n = p.act.replace(/M$/, ''), d = DUR[n]; if (d && p.at >= d) { if (n === 'dive') { const s = (p.act === 'diveM' ? -1 : 1) * 1.05; p.x += Math.cos(p.h) * s; p.z -= Math.sin(p.h) * s; } p.act = ''; p.at = 0; } }
   steer(p, x, z, sp, dt) { const dx = x - p.x, dz = z - p.z, l = hyp(dx, dz) || 1; const v = Math.min(sp, l * 3); this.accel(p, dx / l * v, dz / l * v, dt); }
-  accel(p, wx, wz, dt) { const s = hyp(p.vx, p.vz), w = hyp(wx, wz); const u = p.ctl, a = (w < .3 ? (u ? 11 : 9) : (u ? 11.5 : 9.5) - s * .4) * dt; let dx = wx - p.vx, dz = wz - p.vz; const l = hyp(dx, dz), m = Math.min(a, l * (u ? 13 : 7) * dt); if (l > m) { dx *= m / l; dz *= m / l; } p.vx += dx; p.vz += dz; }
+  accel(p, wx, wz, dt) { const s = hyp(p.vx, p.vz), w = hyp(wx, wz); const u = p.ctl, a = (w < .3 ? (u ? 15 : 9) : u ? (w < 5.5 ? 17 : 14 - s * .5) : 9.5 - s * .4) * dt; let dx = wx - p.vx, dz = wz - p.vz; const l = hyp(dx, dz), m = Math.min(a, l * (u ? 18 : 7) * dt); if (l > m) { dx *= m / l; dz *= m / l; } p.vx += dx; p.vz += dz; }
   integ(p, dt) { p.x += p.vx * dt; p.z += p.vz * dt; p.x = cl(p.x, -FL - 4, FL + 4); p.z = cl(p.z, -FW - 3.6, FW + 3.6); }
   face(p, h, dt, k = 11) { const d = wrap(h - p.h); p.h = wrap(p.h + cl(d, -k * dt, k * dt)); }
   // ---------- اللاعب البشري
@@ -143,7 +144,7 @@ export class Sim {
         if (h.idle > .3 && this.ph === 'play' && !has && this.rcv !== p.i && this.chase[p.team] !== p.i && p.gx !== undefined) { // تارك العصا: لاعبك بيتمركز صح لحاله بدل ما يوقف
           let x = p.gx, z = p.gz, v = 5.4; if (!mine && own && own.k && hyp(own.x - p.x, own.z - p.z) < 14) { const gx = -this.dir[p.team] * FL, ax = gx - own.x, az = -own.z, l = hyp(ax, az) || 1; x = own.x + own.vx * .3 + ax / l * 2.6; z = own.z + own.vz * .3 + az / l * 2.6; v = Math.min(top, 6.6); p.th = Math.atan2(b.x - p.x, b.z - p.z); }
           const ex = x - p.x, ez = z - p.z, m = hyp(ex, ez) || 1; wx = ex / m; wz = ez / m; sp = m < .5 ? 0 : Math.min(v, .8 + m * 1.1); } }
-      if (has && !this.hands) { if ((h.at = (h.at || 0) - dt) <= 0) { h.at = .1; const q = this.pick(p, st > .2 ? Math.atan2(h.x, h.z) : p.h, 10, false); h.aim = q ? q.i : -1; } } else h.aim = this.rcv >= 0 && this.P[this.rcv].team === h.team ? this.rcv : -1;
+      if (has && !this.hands) { if ((h.at = (h.at || 0) - dt) <= 0) { h.at = .1; const q = this.pick(p, st > .2 ? Math.atan2(h.x, h.z) : p.h, 10, false); h.aim = q ? q.i : -1; const dg = hyp(this.dir[p.team] * FL - p.x, p.z); h.gz = dg < 34 ? this.aimShot(p, h.x, h.z) : null; } } else h.gz = null, h.aim = this.rcv >= 0 && this.P[this.rcv].team === h.team ? this.rcv : -1;
       if (h.s && sp > 6) p.stam = Math.max(0, p.stam - dt * .035); p.wx = wx * sp; p.wz = wz * sp; p.ctl = 1;
     }
   }
@@ -158,14 +159,17 @@ export class Sim {
   humanKick(h, p, t, pw) {
     const sx = h.x, sz = h.z, st = hyp(sx, sz), a = st > .2 ? Math.atan2(sx, sz) : p.h; const d = this.dir[p.team];
     if (this.hands && t === 'S') { this.loft(p, p.x + Math.sin(a) * 1 + d * 48, cl(p.z + Math.cos(a) * 18, -28, 28), -1); return; }
-    if (t === 'S') { const dg = hyp(d * FL - p.x, p.z); if (dg > 48) { this.loft(p, p.x + Math.sin(a) * (24 + pw * 26), p.z + Math.cos(a) * (24 + pw * 26), -1); return; } this.shoot(p, st > .25 ? cl(sz * 1.25, -1, 1) : null, pw, false); return; }
+    if (t === 'S') { const dg = hyp(d * FL - p.x, p.z); if (dg > 48) { this.loft(p, p.x + Math.sin(a) * (24 + pw * 26), p.z + Math.cos(a) * (24 + pw * 26), -1); return; } this.shoot(p, this.aimShot(p, sx, sz), pw, false); return; }
     const X = p.x * d, wide = X > 30 && Math.abs(p.z) > 14; if (t === 'P' && pw > (wide ? .3 : .55)) { if (wide) { this.cross(p, pw); return; } const q = this.pick(p, a, 20 + pw * 28, true); if (q) { const T = 1; this.loft(p, q.x + q.vx * T, q.z + q.vz * T, q.i); } else this.loft(p, p.x + Math.sin(a) * (18 + pw * 26), p.z + Math.cos(a) * (18 + pw * 26), -1); return; }
     if (t === 'T') { this.through(p, a, pw); return; }
     const q = this.pick(p, a, 10 + pw * 26, false); if (q) this.pass(p, q, 0); else { const D = 10 + pw * 18; this.ground(p, p.x + Math.sin(a) * D, p.z + Math.cos(a) * D, -1, 3); }
   }
+  aimShot(p, sx, sz) { // وين رايحة التسديدة بعرض المرمى: من -1 لـ 1
+    if (Math.abs(sz) > .3) return Math.sign(sz) * (.62 + .38 * cl((Math.abs(sz) - .3) / .45, 0, 1)); const g = this.P[(1 - p.team) * 11], d = this.dir[p.team] * FL, k = (g.x - p.x) / ((d - p.x) || 1), at = p.z + (g.z - p.z) / (k || 1); return at > 0 ? -.9 : .9;
+  }
   pick(p, a, want, long) { let best = null, m = 1e9; for (const q of this.P) { if (q.team !== p.team || q === p || q.act === 'fall' || (q.k === 0 && Math.abs(q.x - p.x) > 25)) continue; const dx = q.x + q.vx * .35 - p.x, dz = q.z + q.vz * .35 - p.z, l = hyp(dx, dz); if (l < 2.5 || l > 62) continue; const e = Math.abs(wrap(Math.atan2(dx, dz) - a)); if (e > (l < 9 ? 1.0 : .75)) continue; let ln = 9, op = 9; for (const o of this.P) if (o.team !== p.team && o.act !== 'fall') { ln = Math.min(ln, this.lane(p.x, p.z, q.x + q.vx * .4, q.z + q.vz * .4, o.x, o.z)); op = Math.min(op, hyp(o.x - q.x, o.z - q.z)); } const s = e * 22 + Math.abs(l - want) * (long ? .8 : .3) - (this.human(q.i) ? 3 : 0) + (this.isOff(q) ? 9 : 0) + (q.k === 0 ? 14 : 0) + (long ? 0 : Math.max(0, 1.7 - ln) * 6) + Math.max(0, 3 - op) * 1.5; if (s < m) { m = s; best = q; } } return best; }
   // ---------- أنواع الركلات
-  begin(p, act, delay, fn) { const m = p.foot < 0 ? 'M' : ''; if (this.hands) { this.hands = false; p.act = act + m; } else p.act = act + m; p.at = Math.max(0, EV[act] - delay); p.kick = { t: delay, fn }; p.busy = delay + (act === 'shot' ? .34 : .16); p.buf = null; }
+  begin(p, act, delay, fn) { const m = p.foot < 0 ? 'M' : ''; if (this.hands) { this.hands = false; p.act = act + m; } else p.act = act + m; p.at = Math.max(0, EV[act] - delay); { const b = this.b, f = hyp(b.x - p.x, b.z - p.z), s = hyp(p.vx, p.vz); if (f > .75 && s > 2) { delay += Math.min(.2, (f - .6) / s); p.at = Math.max(0, EV[act] - delay); } } p.kick = { t: delay, fn }; p.busy = delay + (act === 'shot' ? .34 : .16); p.buf = null; }
   err(p, base) { let pr = 0; for (const q of this.P) if (q.team !== p.team) { const d = hyp(q.x - p.x, q.z - p.z); if (d < 2.6) pr += (2.6 - d) / 2.6; } const D = this.aiTeam(p.team) ? this.diff(p.team).pass : .55; const g = (this.r() + this.r() + this.r() - 1.5) / 1.5; return g * base * D * (1.35 - p.pa) * (1 + Math.min(1.5, pr) * .7); }
   pass(p, q, lead = 0) { this.faceTo(p, q.x, q.z); this.begin(p, 'pass', .11, () => { let x = q.x, z = q.z, T = 0; for (let i = 0; i < 3; i++) { const d = hyp(x - this.b.x, z - this.b.z); T = d / (rollSpeed(d, 5.4) * .74); x = cl(q.x + q.vx * T * .8, -FL + 1, FL - 1); z = cl(q.z + q.vz * T * .8, -FW + 1, FW - 1); } this.rollTo(p, x, z, q.i, 5.4); }); }
   ground(p, x, z, i, end) { this.faceTo(p, x, z); this.begin(p, 'pass', .11, () => this.rollTo(p, x, z, i, end)); }
@@ -176,10 +180,10 @@ export class Sim {
   // اتجاه: -1..1 عرض المرمى، قوة 0..1
   shoot(p, side, pw, head) {
     const d = this.dir[p.team], b = this.b, dg = hyp(d * FL - p.x, p.z); this.faceTo(p, d * FL, 0); const go = () => {
-      const gk = this.P[(1 - p.team) * 11]; let s = side; if (s === null) s = gk.z > 0 ? -.86 : .86; const ai = this.aiTeam(p.team), D = ai ? this.diff(p.team).shot : .82; const duo = this.duoOn && !ai && this.duo >= 1;
+      const gk = this.P[(1 - p.team) * 11]; let s = side; if (s === null) s = gk.z > 0 ? -.86 : .86; const ai = this.aiTeam(p.team), D = ai ? this.diff(p.team).shot : .74; const duo = this.duoOn && !ai && this.duo >= 1;
       const g = () => (this.r() + this.r() + this.r() - 1.5) / 1.5; let pr = 0; for (const q of this.P) if (q.team !== p.team && q.k) { const e = hyp(q.x - p.x, q.z - p.z); if (e < 2.4) pr += (2.4 - e) / 2.4; } const turn = Math.abs(wrap(Math.atan2(d * FL - p.x, -p.z) - p.h)); const k = duo ? .35 : D * (1.5 - p.sh) * (1 + Math.min(1.4, pr) * .55 + turn * .35) * (.55 + dg / 26);
       const over = Math.max(0, pw - .82) * 7; let z = s * (GW - .62) + g() * 4.3 * k, y = (head ? .5 + this.r() * 1.2 : .25 + Math.pow(pw, 1.4) * 1.95) + g() * 1.35 * k + over * (duo ? .2 : .55 + this.r() * .6); y = Math.max(.12, y); const sp = head ? 13 + p.jm * 2 : (18.5 + pw * 11.5 + p.sh * 2) * (duo ? 1.15 : 1), cur = head || dg < 13 ? 0 : (s > 0 ? 1 : -1) * d * (duo ? .5 : .16 + this.r() * .16) * (pw < .75 ? 1 : .4); const v = aim(b, d * FL, y, z, hyp(d * FL - b.x, z - b.z) / sp, cur);
-      this.stats[p.team].shots++; this.launch(p, v, duo ? 'duo' : 'shot', -1); this.shot = { t: 0, team: p.team, by: p.i, z, y, on: Math.abs(z) < GW && y < GH, duo, done: false, react: this.diff(1 - p.team) && (this.aiTeam(1 - p.team) ? this.diff(1 - p.team).react : ai ? .2 : .3), e: g() }; if (this.shot.on) this.stats[p.team].on++; if (duo) { this.duo = 0; this.duoOn = false; this.duoFx = 1.6; }
+      this.stats[p.team].shots++; this.launch(p, v, duo ? 'duo' : 'shot', -1); this.shot = { t: 0, team: p.team, by: p.i, z, y, on: Math.abs(z) < GW && y < GH, duo, done: false, lag: this.r() * .16, d0: dg, rq: .8 + this.r() * .32, react: this.diff(1 - p.team) && (this.aiTeam(1 - p.team) ? this.diff(1 - p.team).react : ai ? .2 : .3), e: g() }; if (this.shot.on) this.stats[p.team].on++; if (duo) { this.duo = 0; this.duoOn = false; this.duoFx = 1.6; }
     };
     if (head) go(); else this.begin(p, 'shot', .17, go);
   }
@@ -253,25 +257,29 @@ export class Sim {
   }
   // ---------- الحارس
   keeper(p, dt) {
-    const b = this.b, d = this.dir[p.team], gx = -d * FL, P = this.P, own = this.own >= 0 ? P[this.own] : null, D = this.aiTeam(p.team) ? this.diff(p.team) : { gk: this.aiTeam(1 - p.team) ? 1.1 : 1.7, react: .2 }; p.th = Math.atan2(b.x - p.x, b.z - p.z); p.ctl = 0; p.want = 0;
+    const b = this.b, d = this.dir[p.team], gx = -d * FL, P = this.P, own = this.own >= 0 ? P[this.own] : null, D = this.aiTeam(p.team) ? this.diff(p.team) : { gk: 1.2, react: .22 }; p.th = Math.atan2(b.x - p.x, b.z - p.z); p.ctl = 0; p.want = 0;
     if (p.act.startsWith('dive') || p.act === 'high' || p.act === 'fall') { p.wx = p.dvx || 0; p.wz = p.dvz || 0; if (p.at > .5) p.wx = p.wz = 0; return; }
     if (this.ph === 'set' && p.i === this.taker) { p.wx = p.wz = 0; return; }
     if (own === p) { p.wx = p.wz = 0; if (this.human(p.i) && this.t - p.gain < 5) return; if (!p.kick && this.t - p.gain > 1.3) { let best = null, m = -9; for (const q of P) if (q.team === p.team && q.k) { let o = 20; for (const e of P) if (e.team !== p.team) o = Math.min(o, hyp(e.x - q.x, e.z - q.z)); const l = hyp(q.x - p.x, q.z - p.z); if (l > 34) continue; const s = Math.min(o, 12) - l * .1 + this.r() * 2; if (s > m) { m = s; best = q; } } if (best && m > 5) this.pass(p, best); else this.loft(p, p.x + d * 46, (this.r() - .5) * 36, -1); } return; }
     const S = this.shot; if (S && S.team !== p.team && !S.done && this.own < 0) {
-      S.t += dt; const pen = this.kind === 'penalty'; const vx = b.vx * d; if (vx < -3 || S.t < .05) { const tc = (p.x - b.x) / (b.vx || 1e-3); if (S.t > S.react * (S.duo ? 1.6 : 1) && tc > 0 && tc < 1.6 && !pen) {
-          const q = { ...b }; let n = Math.round(tc / .02); for (let i = 0; i < n; i++) stepBall(q, .02); const er = S.e * .62 * D.gk * (hyp(b.vx, b.vz) / 24); const zc = q.z + er, dz = zc - p.z, L = Math.abs(dz); p.wz = cl(dz * 5, -4.2, 4.2); p.wx = 0; if (Math.abs(zc) < GW + 1.2 && tc < .60 && !p.act) { if (L > .85) { this.dive(p, dz, tc, q.y); } else if (q.y > 1.75) { p.act = 'high'; p.at = Math.max(0, .25 - tc); p.dvx = 0; p.dvz = dz / Math.max(.1, tc); } } return; } if (!pen) { p.wx = p.wz = 0; return; } } }
+      S.t += dt; const pen = this.kind === 'penalty', away = b.vx * d; if (!pen && away < -2) { // الكورة جاي عالمرمى: بيوقف مكانه، بعد ردة الفعل بيقرا وين رايحة وبيروح عليها دايماً
+        const tc = (b.x - p.x) / -b.vx; p.wx = 0; p.wz = 0; if (S.t < Math.min(D.react * (S.duo ? 1.5 : 1) + S.lag, .03 + S.d0 * .010 + S.lag * .4) || tc < 0) { p.vx *= .8; p.vz *= .8; return; }
+        const q = { ...b }; for (let i = Math.min(100, Math.round(tc / .02)); i > 0; i--) stepBall(q, .02); const g = { ...q }; for (let i = 0; i < 40 && Math.abs(g.x) < FL; i++) stepBall(g, .02); const dz = q.z - p.z, L = Math.abs(dz); if (Math.abs(g.z) > GW + .9 || g.y > GH + .7) { p.wz = cl(dz, -1.5, 1.5); return; } // برّا: بيتابعها بعينه
+        if (L < .6) { p.wz = cl(dz / Math.max(tc, .1), -3, 3); if (tc < .24) { if (q.y > 1.75) { p.act = 'high'; p.at = .1; p.dvx = 0; p.dvz = dz / Math.max(.1, tc); } else if (tc < .16) { p.act = 'gkcatch'; p.at = 0; } } return; }
+        if (tc > .52) p.wz = Math.sign(dz) * Math.min(1.9, L * 3); else this.dive(p, dz, tc, q.y); return; } }
     if (this.kind === 'penalty' && (this.ph === 'set' || this.shot)) return;
     // طلعة عالكورة
     const inBox = (x, z) => Math.abs(x - gx) < 15.5 && Math.abs(z) < 19; if (this.own < 0 && this.chase[p.team] === p.i && this.ph === 'play') { const I = this.meet(p); if (inBox(I[0], I[1]) && I[2] < this['ct' + (1 - p.team)] - .1) { const l = hyp(I[0] - p.x, I[1] - p.z) || 1, v = Math.min(this.top(p), l / Math.max(.1, I[2]) * 1.2 + 1); p.wx = (I[0] - p.x) / l * v; p.wz = (I[1] - p.z) / l * v; return; } }
-    let [x, z] = this.gkPos(p, b.x, b.z); if (own && own.team !== p.team && Math.abs(own.x - gx) < 19 && Math.abs(own.z) < 17) { let cov = 0; for (const q of P) if (q.team === p.team && q.k && Math.abs(q.x - gx) < Math.abs(own.x - gx) && this.lane(own.x, own.z, gx, 0, q.x, q.z) < 2.2) cov++; if (!cov) { const l = hyp(b.x - gx, b.z), o = Math.min(l - 2.2, 6.5); if (o > 1) { x = gx + (b.x - gx) / l * o; z = b.z / l * o; } if (hyp(b.x - p.x, b.z - p.z) < 2.6 && !p.act && p.cool <= 0) { const dz = b.z - p.z; p.cool = 1.6; if (this.r() < .6 / D.gk) this.dive(p, dz, .25, .3); } } }
-    const dx = x - p.x, dz = z - p.z, l = hyp(dx, dz) || 1, v = l < .15 ? 0 : Math.min(5, l * 3.2); p.wx = dx / l * v; p.wz = dz / l * v;
+    let [x, z] = this.gkPos(p, b.x, b.z); if (own && own.team !== p.team && Math.abs(own.x - gx) < 19 && Math.abs(own.z) < 17) { let cov = 0; for (const q of P) if (q.team === p.team && q.k && Math.abs(q.x - gx) < Math.abs(own.x - gx) && this.lane(own.x, own.z, gx, 0, q.x, q.z) < 2.2) cov++; if (own.kick) { p.wx = p.wz = 0; return; } if (!cov) { const l = hyp(b.x - gx, b.z), o = Math.min(l - 3.4, l < 15 ? 5.2 : 3.4); if (o > 1) { x = gx + (b.x - gx) / l * o; z = b.z / l * o; } if (hyp(b.x - p.x, b.z - p.z) < 2.6 && !p.act && p.cool <= 0) { const dz = b.z - p.z; p.cool = 1.6; if (this.r() < .6 / D.gk) this.dive(p, dz, .25, .3); } } }
+    const dx = x - p.x, dz = z - p.z, l = hyp(dx, dz) || 1, v = l < .2 ? 0 : Math.min(l > 2.5 ? 5.6 : 3.3, l * 3); p.wx = dx / l * v; p.wz = dz / l * v;
   }
   dive(p, dz, tc, y) { p.h = Math.atan2(this.dir[p.team], 0); const left = Math.sin(p.h) * -1 * 1; // يسار اللاعب بمحور z
-    const lz = -Math.sin(p.h), s = Math.sign(dz) === Math.sign(lz) ? 1 : -1; p.act = s > 0 ? 'dive' : 'diveM'; p.at = Math.max(0, .42 - tc); p.dy = y; const reach = Math.abs(dz) - 1.55; p.dvz = Math.sign(dz) * cl(reach / Math.max(.18, tc), -1.5, 4.6); p.dvx = 0; p.busy = 1.5; p.dz = Math.sign(dz); this.ev('dive', p.i); }
+    const lz = -Math.sin(p.h), s = Math.sign(dz) === Math.sign(lz) ? 1 : -1; p.act = s > 0 ? 'dive' : 'diveM'; p.at = Math.max(0, .34 - tc); p.dy = y; const D = this.aiTeam(p.team) ? this.diff(p.team).dive : 1; p.rch = D * (this.shot && this.shot.rq || 1); const reach = Math.abs(dz) - 1.25 * p.rch; p.dvz = Math.sign(dz) * cl(reach / Math.max(.2, tc), -1.2, 2.9 * p.rch); p.dvx = 0; p.busy = 1.5; p.dz = Math.sign(dz); this.ev('dive', p.i); }
   // ---------- الحركة
   move(dt, calm, set) {
     for (const p of this.P) {
       this.anim1(p, dt); if (calm) { p.wx = p.vx * .9; p.wz = p.vz * .9; } if (set && p.i === this.taker) { p.vx = p.vz = 0; continue; }
+      if (this.own === p.i && !this.hands && !p.kick && this.ph === 'play' && !calm) { const b = this.b, dx = b.x + b.vx * .12 - p.x, dz = b.z + b.vz * .12 - p.z, l = hyp(dx, dz), w = hyp(p.wx || 0, p.wz || 0); if (l > .85) { const s = Math.max(4.2, w), k = Math.min(1, (l - .85) * 2.2) * (p.tc && hyp((p.wx || 0) - p.tc.wx, (p.wz || 0) - p.tc.wz) < 1.5 ? .3 : .85); p.wx = (p.wx || 0) * (1 - k) + dx / l * s * k; p.wz = (p.wz || 0) * (1 - k) + dz / l * s * k; } }
       if (p.act === 'slide') { const k = p.at < .75 ? .982 : .86; p.vx *= k; p.vz *= k; } else if (p.act === 'fall') { p.vx *= .93; p.vz *= .93; } else if (p.act.startsWith('dive') || p.act === 'high') { p.vx = p.wx || 0; p.vz = p.wz || 0; } else if (p.wall > 0) { p.vx = p.vz = 0; } else if (p.busy > 0 && (p.kick || p.act)) { p.vx *= .955; p.vz *= .955; } else { const f = p.boost > 0 ? 1.12 : 1; if (set && this.kind !== 'kickoff') { this.accel(p, (p.wx || 0) * .5, (p.wz || 0) * .5, dt); } else if (set) { p.vx = p.vz = 0; } else this.accel(p, (p.wx || 0) * f, (p.wz || 0) * f, dt); }
       this.integ(p, dt); if (p.k === 0) { const l = FL - .25; p.x = cl(p.x, -l, l); } const s = hyp(p.vx, p.vz); p.stam = Math.min(1, p.stam + dt * (s < 5.5 ? .03 : -.004)); if (p.act === 'slide' || p.act === 'fall' || p.act.startsWith('dive')) continue;
       if (p.th !== null && p.th !== undefined && (s < 5.6 || p.kick)) this.face(p, p.th, dt, 8); else if (s > .6) this.face(p, Math.atan2(p.vx, p.vz), dt, 13 - s * .5);
@@ -279,10 +287,29 @@ export class Sim {
   }
   apart() { const P = this.P; for (let i = 0; i < 22; i++) for (let j = i + 1; j < 22; j++) { const a = P[i], c = P[j], dx = c.x - a.x, dz = c.z - a.z, q = dx * dx + dz * dz; if (q > .42 || q < 1e-6) continue; if (a.act === 'slide' || c.act === 'slide' || a.act === 'fall' || c.act === 'fall' || a.wall > 0 && c.wall > 0) continue; const l = Math.sqrt(q), o = (.65 - l) * .5, wa = a.i === this.own ? .35 : .5; a.x -= dx / l * o * wa * 2; a.z -= dz / l * o * wa * 2; c.x += dx / l * o * (1 - wa) * 2; c.z += dz / l * o * (1 - wa) * 2; } }
   // ---------- الكورة
+  // الكورة بتتدحرج لحالها بخط مستقيم بين اللمسة واللمسة، وما بتغيّر اتجاهها إلا لما الرجل تلمسها
+  touch(p) {
+    const b = this.b, w = hyp(p.wx || 0, p.wz || 0), sp = hyp(p.vx, p.vz), inc = Math.max(0, hyp(b.vx, b.vz) - sp - 7), spr = w > 6 || sp > 6.4; if (p.gp === undefined) p.gp = .97;
+    const near = Math.abs(((p.gp - .97 + 1.5) % 1) - .5) < .25 ? 0 : 1; let T, f, ex, sd, q = { x: p.x, z: p.z, vx: p.vx, vz: p.vz, ctl: p.ctl };
+    if (w < .6 && sp < 1.6) { T = .2 + Math.min(.15, inc * .02); f = .6; ex = .40; sd = near ? -.09 : .09; const n = Math.round(T / DT); for (let i = 0; i < n; i++) { this.accel(q, 0, 0, DT); q.x += q.vx * DT; q.z += q.vz * DT; } q.h = p.th !== null && p.th !== undefined ? p.th : p.h; }
+    else {
+      const c = cad(Math.max(sp, w * .75)); p.gp = near ? .46 : .97; const foot = spr ? near : 1 - near; let d = ((foot ? .46 : .97) - p.gp + 1) % 1; if (d < .3) d += 1; T = Math.min(.7, d / c); f = spr ? .6 : .35; ex = (spr ? .54 : .41) + Math.min(.45, inc * .04); sd = foot ? -.1 : .1;
+      const n = Math.round(T / DT); for (let i = 0; i < n; i++) { this.accel(q, p.wx || 0, p.wz || 0, DT); q.x += q.vx * DT; q.z += q.vz * DT; } q.h = hyp(q.vx, q.vz) > .5 ? Math.atan2(q.vx, q.vz) : Math.atan2(p.wx, p.wz);
+    }
+    const S = Math.sin(q.h), C = Math.cos(q.h); p.tc = { t: 0, T, f, x0: b.x, z0: b.z, x1: q.x + S * ex + C * sd, z1: q.z + C * ex - S * sd, wx: p.wx || 0, wz: p.wz || 0, spr };
+  }
+  dribble(p, dt) {
+    const b = this.b; let c = p.tc; p.gp = ((p.gp === undefined ? .97 : p.gp) + dt * cad(hyp(p.vx, p.vz))) % 1; if (!c || (p.kick && !c.k)) { if (p.kick) { const T = Math.max(.05, p.kick.t), a = p.th === null || p.th === undefined ? p.h : p.th, k = (1 - Math.pow(.955, T * 60)) / 2.76; c = p.tc = { k: 1, t: 0, T, f: 0, x0: b.x, z0: b.z, x1: p.x + p.vx * k + Math.sin(a) * .46, z1: p.z + p.vz * k + Math.cos(a) * .46 }; } else { this.touch(p); c = p.tc; } }
+    if (!p.kick && c.k) { this.touch(p); c = p.tc; }
+    const d = hyp(b.x - p.x, b.z - p.z); if (!c.k && c.t > .11 && d < .85) { const wx = p.wx || 0, wz = p.wz || 0, w0 = hyp(c.wx, c.wz), w1 = hyp(wx, wz); if (Math.abs(w1 - w0) > 1.8 || (w1 > .6 && w0 > .6 && Math.abs(wrap(Math.atan2(wx, wz) - Math.atan2(c.wx, c.wz))) > .4)) { this.touch(p); c = p.tc; } }
+    if (!c.k && c.t >= c.T && d < .95) { const still = hyp(p.vx, p.vz) < .4 && hyp(p.wx || 0, p.wz || 0) < .3 && Math.abs(wrap(Math.atan2(b.x - p.x, b.z - p.z) - p.h)) < .6; if (still) { b.vx = b.vz = 0; } else { this.touch(p); c = p.tc; } }
+    if (c.t < c.T) { c.t += dt; const u = Math.min(1, c.t / c.T), e = (1 + c.f) * u - c.f * u * u, x = c.x0 + (c.x1 - c.x0) * e, z = c.z0 + (c.z1 - c.z0) * e; b.vx = (x - b.x) / dt; b.vz = (z - b.z) / dt; b.x = x; b.z = z; } else if (!c.k && hyp(b.vx, b.vz) > .05) { const y = b.y; b.vy = 0; stepBall(b, dt); b.y = y; }
+    if (b.y > BR + .01) { b.vy -= 9.81 * dt; b.y = Math.max(BR, b.y + b.vy * dt); b.vy *= .9; } else { b.y = BR; b.vy = 0; } if (d > 2.4) { this.own = -1; p.tc = null; }
+  }
   ballTick(dt, free) {
     const b = this.b, px = b.x, own = this.own >= 0 ? this.P[this.own] : null; if (own && !free) {
       if (this.hands) { const f = .34; b.x = own.x + Math.sin(own.h) * f; b.z = own.z + Math.cos(own.h) * f; b.y = 1.08; b.vx = own.vx; b.vz = own.vz; b.vy = 0; return; }
-      const s = hyp(own.vx, own.vz), h = this.human(own.i), spr = s > 6; own.dph = (own.dph || 0) + dt * (spr ? 7.2 : 9); const D = (own.kick ? .5 : .52 + s * .05 + (spr ? .55 : .18) * (.5 + .5 * Math.sin(own.dph))); let hd = own.h; const tx = own.x + Math.sin(hd) * D + Math.cos(hd) * .12 * own.foot, tz = own.z + Math.cos(hd) * D - Math.sin(hd) * .12 * own.foot; const k = own.kick ? 16 : 11; b.vx = own.vx + (tx - b.x) * k; b.vz = own.vz + (tz - b.z) * k; const m = hyp(b.vx, b.vz), mx = s + 7; if (m > mx) { b.vx *= mx / m; b.vz *= mx / m; } if (b.y > BR + .01) { b.vy -= 9.81 * dt; b.y = Math.max(BR, b.y + b.vy * dt); b.vy *= .9; } else { b.y = BR; b.vy = 0; } b.x += b.vx * dt; b.z += b.vz * dt; if (hyp(b.x - own.x, b.z - own.z) > 2.1) this.own = -1;
+      this.dribble(own, dt); if (this.own < 0) return;
     } else { const hit = stepBall(b, dt); if (hit > 2) this.ev('bounce', Math.round(hit)); }
     if (this.path.length && this.own < 0 && !free) { const f = this.path[0]; }
     // قوائم وعارضة
@@ -302,7 +329,7 @@ export class Sim {
   gainBall(p, soft) {
     const b = this.b, prev = this.lastK; if (this.off && this.off.includes(p.i)) { this.off = null; this.ev('offside', p.i); this.dead('free', 1 - p.team, cl(p.x, -FL + 1, FL - 1), cl(p.z, -FW + 1, FW - 1), 1.7); return; } this.off = null;
     if (prev && !prev.done && prev.team === p.team && prev.by !== p.i) { this.stats[p.team].ok++; this.asst = [p.i, prev.by, this.t]; const a = this.human(prev.by) || this.H.find(h => h.team === p.team && h.last === prev.by), c = this.human(p.i); if (this.H.length > 1 && this.H[0].team === this.H[1].team && this.passBy !== undefined) { const h1 = this.H.find(h => h.id === this.passBy); if (h1 && c && c !== h1) { this.duo = Math.min(1, this.duo + .25); if (this.duo >= 1) this.duoOn = true; this.ev('duo+', 0); } } } if (prev) prev.done = true;
-    this.own = p.i; this.hands = false; this.last = p.team; this.lastP = p.i; this.shot = null; this.rcv = -1; p.gain = this.t; p.nx = Math.max(p.nx, .16); if (this.poss !== p.team) this.duo = Math.max(0, this.duo - (this.duo < 1 ? .12 : 0)); this.poss = p.team;
+    this.own = p.i; this.hands = false; this.last = p.team; this.lastP = p.i; this.shot = null; this.rcv = -1; p.gain = this.t; p.tc = null; p.nx = Math.max(p.nx, .16); if (this.poss !== p.team) this.duo = Math.max(0, this.duo - (this.duo < 1 ? .12 : 0)); this.poss = p.team;
     if (p.buf && this.t - p.buf.at < .9 && p.buf.h.c === p.i) { const q = p.buf, h = q.h; p.buf = null; const sx = h.x, sz = h.z; if (hyp(h.x, h.z) < .2) { h.x = q.x; h.z = q.z; } this.humanKick(h, p, q.t, q.pw); h.x = sx; h.z = sz; } else p.buf = null;
   }
   contacts(dt) {
@@ -313,7 +340,7 @@ export class Sim {
       for (const q of P) if (q.team !== p.team && q.act !== 'fall' && q.act !== 'jump' && !p.sl.foul && hyp(q.x - fx, q.z - fz) < .55) { if (p.sl.hit) { if (this.r() < .3) { q.act = 'fall'; q.at = 0; q.busy = 1.6; } p.sl.foul = true; continue; } p.sl.foul = true; q.act = 'fall'; q.at = 0; q.busy = 1.7; this.foul(p, q); return; }
     }
     if (this.own >= 0) { // افتكاك
-      const o = P[this.own]; if (this.hands) return; for (const p of P) { if (p.team === o.team || p.busy > 0 || p.cool > 0 || p.act === 'fall' || p.act === 'slide') continue; const d = hyp(p.x - b.x, p.z - b.z), dp = hyp(o.x - b.x, o.z - b.z); const hum = this.human(p.i), want = p.want || (hum && d < .75) || p.k === 0; if (!want || d > (p.k === 0 ? 1.5 : 1.12)) continue; const rel = Math.abs(wrap(Math.atan2(p.x - o.x, p.z - o.z) - o.h)); const D = this.aiTeam(p.team) ? this.diff(p.team).tackle : .74; let pr = (rel < 1.2 ? 1 : rel < 2.1 ? .62 : .22) * D * (.7 + p.tk * .5) * (d < dp ? 1.25 : .85) * (hyp(o.vx, o.vz) > 6 ? 1.18 : .92); if (this.human(o.i)) pr *= this.aiTeam(p.team) ? this.diff(p.team).steal : .62; if (p.k === 0) pr = .5 / (this.aiTeam(p.team) ? D * 0 + this.diff(p.team).gk : 1);
+      const o = P[this.own]; if (this.hands) return; for (const p of P) { if (p.team === o.team || p.busy > 0 || p.cool > 0 || p.act === 'fall' || p.act === 'slide') continue; const d = hyp(p.x - b.x, p.z - b.z), dp = hyp(o.x - b.x, o.z - b.z); const hum = this.human(p.i), want = p.want || (hum && d < .75) || p.k === 0; if (!want || d > (p.k === 0 ? 1.5 : 1.12)) continue; const rel = Math.abs(wrap(Math.atan2(p.x - o.x, p.z - o.z) - o.h)); const D = this.aiTeam(p.team) ? this.diff(p.team).tackle : .62; let pr = (rel < 1.2 ? 1 : rel < 2.1 ? .62 : .22) * D * (.7 + p.tk * .5) * (d < dp ? 1.25 : .85) * (hyp(o.vx, o.vz) > 6 ? 1.18 : .92); if (this.human(o.i)) pr *= this.aiTeam(p.team) ? this.diff(p.team).steal : .62; if (p.k === 0) pr = .5 / (this.aiTeam(p.team) ? D * 0 + this.diff(p.team).gk : 1);
         if (this.r() < pr) { this.stats[p.team].tackles++; this.ev('tackle', p.i); if (p.k === 0 && this.keepBox(p)) { this.catchBall(p); return; } o.noball = .75; o.busy = .22; o.kick = null; this.lastK = null; this.off = null; if (this.r() < .82) { this.gainBall(p); p.nx = .5; } else { const a = p.h + (this.r() - .5) * 1.6; this.own = -1; this.last = p.team; this.lastP = p.i; b.vx = Math.sin(a) * 4.5; b.vz = Math.cos(a) * 4.5; this.pathT = -1; } p.cool = .5; return; } p.cool = this.aiTeam(p.team) ? 1.15 + (1 - D) * .8 : .8; }
       return; }
     // كورة حرّة
@@ -333,8 +360,8 @@ export class Sim {
   catchBall(p) { this.gainBall(p); if (this.ph !== 'play') return; this.hands = true; if (!p.act) { p.act = 'gkcatch'; p.at = .1; } p.kick = null; p.gain = this.t; const h = this.H.filter(q => q.team === p.team); if (h.length && !this.human(p.i)) h[0].c = p.i; this.ev('catch', p.i); }
   save(p, d, sp) {
     const b = this.b, S = this.shot, box = this.keepBox(p); if (d > 3.2) return false; const back = this.lastK && this.lastK.team === p.team && this.lastK.to === p.i && this.lastK.type === 'pass';
-    if (p.act.startsWith('dive') || p.act === 'high') { const s = p.dz || 1; let hit = false; if (p.act === 'high') hit = d < .75 && b.y < 2.75; else { const re = 1.95 * cl((p.at - .05) / .34, 0, 1) * cl(1.35 - (p.at - .42) * .55, .75, 1), lz = (b.z - p.z) * s; hit = Math.abs(b.x - p.x) < .55 && lz > -.45 && lz < re + .22 && b.y < 2.55 && !(b.y > 1.95 && lz > 1.35 && this.r() < .06) && p.at < 1.2; } if (!hit || p.done === S && S) return false; if (S) { this.stats[p.team].saves++; } const sf = sp < 15 && this.r() < .7 || (p.act === 'high' && sp < 22); if (S) p.done = S; if (sf && box) { this.catchBall(p); if (S) this.ev('save', p.i); if (this.pens) this.penEnd(false); return true; } const d0 = this.dir[p.team]; b.vx = d0 * (2 + this.r() * 4) * (Math.abs(b.z) > 2.2 && this.r() < .75 ? -1.6 : 1); b.vz = (p.dz || Math.sign(b.z) || 1) * (4 + this.r() * 5); b.vy = 1.5 + this.r() * 3; b.cur = 0; this.last = p.team; this.lastP = p.i; this.lastK = null; this.off = null; this.shot = null; this.rcv = -1; p.noball = .7; this.pathT = -1; this.ev('save', p.i); this.ev('ooh', 1); if (this.pens) this.penEnd(false); return true; }
-    if (p.noball > 0 || p.act === 'fall' || d > (sp > 14 ? .8 : 1.05) || b.y > 2.5) return false; if (back || !box) { if (b.y < 1) this.gainBall(p); return true; } if (S) this.stats[p.team].saves++; if (sp > 24 && this.r() < .45) { b.vx = this.dir[p.team] * 6; b.vz = (this.r() - .5) * 12; b.vy = 2; this.last = p.team; this.lastP = p.i; this.lastK = null; this.shot = null; this.off = null; p.noball = .4; this.pathT = -1; this.ev('save', p.i); if (this.pens) this.penEnd(false); return true; } this.catchBall(p); if (S) this.ev('save', p.i); if (this.pens) this.penEnd(false); return true;
+    if (p.act.startsWith('dive') || p.act === 'high') { const s = p.dz || 1; let hit = false; if (p.act === 'high') hit = d < .75 && b.y < 2.75; else { const re = 1.56 * (p.rch || 1) * cl((p.at - .02) / .36, 0, 1) * cl(1.35 - (p.at - .42) * .55, .75, 1), lz = (b.z - p.z) * s; hit = Math.abs(b.x - p.x) < .55 && lz > -.45 && lz < re + .22 && b.y < 2.55 && !(b.y > 1.95 && lz > 1.35 && this.r() < .06) && p.at < 1.2; } if (!hit || p.done === S && S) return false; if (S) { this.stats[p.team].saves++; } const sf = sp < 15 && this.r() < .7 || (p.act === 'high' && sp < 22); if (S) p.done = S; if (sf && box) { this.catchBall(p); if (S) this.ev('save', p.i); if (this.pens) this.penEnd(false); return true; } const d0 = this.dir[p.team]; b.vx = d0 * (2 + this.r() * 4) * (Math.abs(b.z) > 2.2 && this.r() < .75 ? -1.6 : 1); b.vz = (p.dz || Math.sign(b.z) || 1) * (4 + this.r() * 5); b.vy = 1.5 + this.r() * 3; b.cur = 0; this.last = p.team; this.lastP = p.i; this.lastK = null; this.off = null; this.shot = null; this.rcv = -1; p.noball = .7; this.pathT = -1; this.ev('save', p.i); this.ev('ooh', 1); if (this.pens) this.penEnd(false); return true; }
+    if (p.noball > 0 || p.act === 'fall' || d > (S && S.d0 < 12 && b.y < 1.7 ? 1.3 * (S.rq || 1) : sp > 14 ? .8 : 1.05) || b.y > 2.5) return false; if (back || !box) { if (b.y < 1) this.gainBall(p); return true; } if (S) this.stats[p.team].saves++; if (sp > 24 && this.r() < .45 || sp > 14 && d > .75) { if (!p.act) { p.act = 'gkcatch'; p.at = 0; } b.vx = this.dir[p.team] * 6; b.vz = (this.r() - .5) * 12; b.vy = 2; this.last = p.team; this.lastP = p.i; this.lastK = null; this.shot = null; this.off = null; p.noball = .4; this.pathT = -1; this.ev('save', p.i); if (this.pens) this.penEnd(false); return true; } this.catchBall(p); if (S) this.ev('save', p.i); if (this.pens) this.penEnd(false); return true;
   }
   header(p) {
     const b = this.b, P = this.P; let w = p, m = -1; for (const q of P) if (q.k && q.noball <= 0 && q.busy <= 0 && !q.act && hyp(q.x - b.x, q.z - b.z) < 1.15) { const s = q.jm + this.r() * .7 + (q.star ? .15 : 0) - hyp(q.x - b.x, q.z - b.z) * .4; if (s > m) { m = s; w = q; } } p = w; p.act = 'jump'; p.at = .42; p.nod = 1; const d = this.dir[p.team], X = p.x * d, dg = hyp(FL - X, p.z); this.ev('head', p.i); const hu = this.human(p.i), wantS = p.buf ? p.buf.t === 'S' : true; if (this.off && this.off.includes(p.i)) { this.gainBall(p); return; } if (this.lastK && !this.lastK.done && this.lastK.team === p.team) { this.stats[p.team].ok++; this.asst = [p.i, this.lastK.by, this.t]; }
@@ -373,8 +400,8 @@ export class Sim {
   penWatch(dt) { const q = this.pens; if (!q.wait && this.pt > 3.2) this.penEnd(false); if (q.wait) { q.wait -= dt; if (q.wait <= 0) { q.wait = 0; const a = q.s[0], b = q.s[1], A = a.filter(x => x).length, B = b.filter(x => x).length, ra = Math.max(0, 5 - a.length), rb = Math.max(0, 5 - b.length); let end = A > B + rb || B > A + ra; if (a.length >= 5 && b.length >= 5) end = a.length === b.length && A !== B; if (end) { this.finish(); return; } q.turn = 1 - q.turn; this.nextPen(); } } }
 }
 // ---------- لقطة صغيرة للشبكة والإعادة
-export const FR = 22 * 5 + 6;
+export const FR = 22 * 5 + 7;
 export function pack(s) { // مصفوفة أرقام: لكل لاعب x z h act at ثم الكورة
-  const a = new Float32Array(FR); for (let i = 0; i < 22; i++) { const p = s.P[i], o = i * 5; a[o] = p.x; a[o + 1] = p.z; a[o + 2] = p.h; a[o + 3] = ACT.indexOf(p.act); a[o + 4] = p.at; } const o = 110; a[o] = s.b.x; a[o + 1] = s.b.y; a[o + 2] = s.b.z; a[o + 3] = s.own; a[o + 4] = s.hands ? 1 : 0; a[o + 5] = s.t; return a;
+  const a = new Float32Array(FR); for (let i = 0; i < 22; i++) { const p = s.P[i], o = i * 5; a[o] = p.x; a[o + 1] = p.z; a[o + 2] = p.h; a[o + 3] = ACT.indexOf(p.act); a[o + 4] = p.at; } const o = 110; a[o] = s.b.x; a[o + 1] = s.b.y; a[o + 2] = s.b.z; a[o + 3] = s.own; a[o + 4] = s.hands ? 1 : 0; a[o + 5] = s.t; a[o + 6] = s.own >= 0 && !s.hands ? s.P[s.own].gp || 0 : 0; return a;
 }
-export function meta(s) { return { t: s.t, ph: s.ph, pt: s.pt, k: s.kind, tk: s.taker, st: s.setTeam, sc: s.score, cl: s.clock, hn: s.halfN, dir: s.dir, po: s.poss, own: s.own, hands: s.hands, rcv: s.rcv, H: s.H.map(h => [h.id, h.c, Math.round(s.P[h.c].stam * 100), h.aim === undefined ? -1 : h.aim]), ev: s.evs, duo: s.duo, dOn: s.duoOn, dfx: s.duoFx > 0, scr: s.scorer, sct: s.scorT, og: s.og, as: s.assist, G: s.goals, S: s.stats, pens: s.pens && { s: s.pens.s, turn: s.pens.turn, wait: s.pens.wait > 0 }, net: s.inNet || 0, bv: [s.b.vx, s.b.vy, s.b.vz] }; }
+export function meta(s) { return { t: s.t, ph: s.ph, pt: s.pt, k: s.kind, tk: s.taker, st: s.setTeam, sc: s.score, cl: s.clock, hn: s.halfN, dir: s.dir, po: s.poss, own: s.own, hands: s.hands, rcv: s.rcv, H: s.H.map(h => [h.id, h.c, Math.round(s.P[h.c].stam * 100), h.aim === undefined ? -1 : h.aim, h.gz === null || h.gz === undefined ? -9 : Math.round(h.gz * 100) / 100]), ev: s.evs, duo: s.duo, dOn: s.duoOn, dfx: s.duoFx > 0, scr: s.scorer, sct: s.scorT, og: s.og, as: s.assist, G: s.goals, S: s.stats, pens: s.pens && { s: s.pens.s, turn: s.pens.turn, wait: s.pens.wait > 0 }, net: s.inNet || 0, bv: [s.b.vx, s.b.vy, s.b.vz] }; }

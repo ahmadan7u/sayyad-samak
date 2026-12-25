@@ -1,0 +1,2 @@
+// وين كل رجل قدّام الجسم خلال دورة الركض
+export default async({p})=>{console.log(await p.evaluate(()=>{const A=__k.view.squad.people[9].an,b=__k.bones,R={};for(const[n,sp]of[['walk',1.6],['jog',4.7],['run',7.5]]){const L=[];for(let k=0;k<20;k++){for(let r=0;r<30;r++){A.ph=k/20;A.update({x:0,y:0,z:0,h:0,vx:0,vz:sp,act:null,at:0},0.0001);A.w=A.w.map((v,i)=>i===(sp<2?1:sp<6?2:3)?1:0)}const j=A.joint;L.push([k/20,+j[b.ball_l*3+2].toFixed(2),+j[b.ball_l*3+1].toFixed(2),+j[b.ball_r*3+2].toFixed(2),+j[b.ball_r*3+1].toFixed(2)].join(' '))}R[n]=L}return JSON.stringify(R,null,0)}))}

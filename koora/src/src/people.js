@@ -1,5 +1,6 @@
 // اللاعبين: هيكل عظمي محسوب عالمعالج، ورسم كل اللاعبين بدفعات قليلة (instancing)
 import * as THREE from 'three';
+import { cad } from './sim.js';
 export const LIGHTS = [[-62, 44, 58], [62, 44, 58], [-62, 44, -58], [62, 44, -58]];
 export const COMMON = `
 precision highp float;
@@ -39,7 +40,7 @@ function mix(o, s, w, mask) {
 }
 function norm(o) { for (let i = 0; i < NB; i++) { const b = 3 + i * 4, l = 1 / (Math.hypot(o[b], o[b + 1], o[b + 2], o[b + 3]) || 1); o[b] *= l; o[b + 1] *= l; o[b + 2] *= l; o[b + 3] *= l; } }
 function rotLocal(o, i, ax, a) { const b = 3 + i * 4, s = Math.sin(a / 2), w = Math.cos(a / 2), x = ax === 0 ? s : 0, y = ax === 1 ? s : 0, z = ax === 2 ? s : 0, X = o[b], Y = o[b + 1], Z = o[b + 2], Q = o[b + 3]; o[b] = w * X + x * Q + y * Z - z * Y; o[b + 1] = w * Y - x * Z + y * Q + z * X; o[b + 2] = w * Z + x * Y - y * X + z * Q; o[b + 3] = w * Q - x * X - y * Y - z * Z; }
-let MASK = null;
+let MASK = null; const OFF = [0, .18, 0, .80, 0, 0]; // حتى تتقدّم نفس الرجل بالمشي والهرولة والركض بنفس اللحظة
 export class Anim {
   constructor(k, scale = 1) { this.k = k; this.scale = scale; this.o = new Float32Array(91); this.ph = Math.random(); this.idt = Math.random() * 3; this.w = [1, 0, 0, 0, 0, 0]; this.act = null; this.aw = 0; this.at = 0; this.old = null; this.ow = 0; this.lean = 0; this.pitch = 0; this.look = 0; this.up = 0; this.upc = null; this.bones = new Float32Array(NB * 12); this.joint = new Float32Array(NB * 3); this.lv = 0; if (!MASK) MASK = P.bones.map(b => UP.has(b)); }
   // st: x,y,z,h (اتجاه), vx,vz, act (اسم الحركة), at (وقتها), up (حركة للجزء العلوي), look (زاوية الراس)
@@ -51,9 +52,9 @@ export class Anim {
     else if (sp < 1.7) { const q = (sp - .35) / 1.35; tw[0] = 1 - q; tw[1] = q; } else if (sp < 3.6) { const q = (sp - 1.7) / 1.9; tw[1] = 1 - q; tw[2] = q; } else { const q = Math.min(1, (sp - 3.6) / 2.6); tw[2] = 1 - q; tw[3] = q; }
     let tot = 0; for (let i = 0; i < 6; i++) { g[i] += (tw[i] - g[i]) * k; tot += g[i]; }
     // إيقاع الخطوة: دورة وحدة لكل الحركات حتى تضل القدمين متزامنة
-    const cyc = .95 / Math.max(.62, Math.min(1.45, sp < 1.7 ? .85 + (sp - .35) * .2 : 1.1 + (sp - 1.7) * .085)); this.ph += (back ? -1 : 1) * dt / cyc * (sp > .2 ? 1 : 0); this.ph -= Math.floor(this.ph); this.idt += dt;
+    this.ph += (back ? -1 : 1) * dt * cad(sp) * (sp > .2 ? 1 : 0); if (st.gp >= 0 && sp > .6) { let q = st.gp - this.ph; q -= Math.round(q); this.ph += q * Math.min(1, dt * 15); } this.ph -= Math.floor(this.ph); this.idt += dt;
     let first = true, acc = 0; const L = [CL.idle, CL.walk, CL.jog, CL.run, CL.side, CL.sideM];
-    for (let i = 0; i < 6; i++) { const w = g[i] / tot; if (w < .01) continue; sample(st.idle && i === 0 ? CL[st.idle] : L[i], i ? this.ph * L[i].dur : this.idt, tmp); acc += w; if (first) { o.set(tmp); first = false; } else mix(o, tmp, w / acc); }
+    for (let i = 0; i < 6; i++) { const w = g[i] / tot; if (w < .01) continue; sample(st.idle && i === 0 ? CL[st.idle] : L[i], i ? ((this.ph + OFF[i]) % 1) * L[i].dur : this.idt, tmp); acc += w; if (first) { o.set(tmp); first = false; } else mix(o, tmp, w / acc); }
     // حركة فوق الحركة
     if (st.act !== (this.act && this.act.n)) { if (this.act && this.aw > .05) { this.old = this.act; this.ot = this.at; this.ow = this.aw; } this.act = st.act ? CL[st.act] : null; if (this.act) this.aw = 0; else this.aw = 0; }
     if (this.old) { this.ow -= dt * 5; if (this.ow <= 0) this.old = null; else { sample(this.old, this.ot += dt, tmp); mix(o, tmp, Math.min(1, this.ow)); } }
