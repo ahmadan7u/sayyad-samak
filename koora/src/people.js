@@ -76,7 +76,7 @@ export class Anim {
       rotLocal(o, IDX.upperarm_l, 2, .5 * w); rotLocal(o, IDX.upperarm_r, 2, -.5 * w); rotLocal(o, IDX.spine_01, 0, .16 * w);
     }
     if (st.ik) { this.ik = st.ik; } { const t = st.ik ? 1 : 0; this.ikw = st.snap ? t : (this.ikw || 0) + (t - (this.ikw || 0)) * (1 - Math.exp(-dt * (t ? 22 : 7))); }
-    st.lw = 0; if (st.sk && st.bl) { const u = st.sku, b = (a, c) => u <= a || u >= c ? 0 : Math.min(1, Math.sin((u - a) / (c - a) * Math.PI) * 1.8); let s = '_r'; if (st.sk === 'trap') st.lw = b(-.35, .8); else if (st.sk === 'drag') st.lw = b(.02, .75); else if (st.sk === 'spin') { st.lw = b(.0, .48); const q = b(.46, .95); if (q > st.lw) { st.lw = q; s = '_l'; } } st.lt = IDX['thigh' + s]; st.lc = IDX['calf' + s]; st.lf = IDX['foot' + s]; }
+    st.lw = 0; if (st.tap > 0 && !st.sk && st.bl) { st.lw = st.tap; const s = st.tapS; st.lt = IDX['thigh' + s]; st.lc = IDX['calf' + s]; st.lf = IDX['foot' + s]; } if (st.sk && st.bl) { const u = st.sku, b = (a, c) => u <= a || u >= c ? 0 : Math.min(1, Math.sin((u - a) / (c - a) * Math.PI) * 1.8); let s = '_r'; if (st.sk === 'trap') st.lw = b(-.35, .8); else if (st.sk === 'drag') st.lw = b(.02, .75); else if (st.sk === 'spin') { st.lw = b(.0, .48); const q = b(.46, .95); if (q > st.lw) { st.lw = q; s = '_l'; } } st.lt = IDX['thigh' + s]; st.lc = IDX['calf' + s]; st.lf = IDX['foot' + s]; }
     st.roll = 0; if (st.dv) { const e = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, q = e(.08, .30, st.at) * (1 - e(.62, .95, st.at)), y = o[1] * P[this.k].leg * this.scale; if (st.dv < 0) st.y = -Math.max(0, y - .26) * .85 * q; else { st.y = .30 * q; st.roll = .55 * q * st.ds; } } // غطسة واطية أو عالية
     this.solve(st, free);
   }
