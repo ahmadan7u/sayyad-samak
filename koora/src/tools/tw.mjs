@@ -1,0 +1,3 @@
+// يتابع هجمة وحدة ويطبع القرارات
+const {Sim}=await import('/tmp/sim.mjs'); const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const s=new Sim({half:120,teams:[{diff:2},{diff:2}],humans:[],rng:mul(3)});s.start();let le=0;while(s.t<70){s.step();if(s.ph==='goal')s.skip();for(const e of s.evs)if(e[0]>le){le=e[0];if(e[1]==='touch'||e[1]==='bounce')continue;const p=s.P[e[2]]||{};console.log(s.t.toFixed(1),e[1],'T'+p.team,'k'+p.k,'X='+(p.x*(s.dir[p.team]||1)).toFixed(0),'z='+(p.z||0).toFixed(0),'line',s.lineX(p.team||0).toFixed(0),s.lastK?s.lastK.type+'->'+(s.lastK.to%11):'')}}

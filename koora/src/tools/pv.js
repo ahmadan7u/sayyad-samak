@@ -1,0 +1,8 @@
+import * as THREE from 'three'; import {loadPeople,Squad,clips,U} from '../src/people.js';
+window.go=async(rows)=>{const c=document.querySelector('canvas');const r=new THREE.WebGLRenderer({canvas:c,antialias:true,stencil:true,preserveDrawingBuffer:true});r.setSize(1500,rows.length*250,false);r.outputColorSpace=THREE.LinearSRGBColorSpace;await loadPeople('assets/');
+const kits=[{a:'#0f4fc4',b:'#ffffff',p:6,s:'#0b2c78',o:'#0f4fc4',n:'#ffffff'},{a:'#e8357f',b:'#ffffff',p:1,s:'#ffffff',o:'#e8357f',n:'#1b1033'}];
+const sc=new THREE.Scene();sc.background=new THREE.Color('#2f6d2c').convertLinearToSRGB();const q=new Squad(sc,32,2);const cam=new THREE.PerspectiveCamera(24,6,.1,100);r.setScissorTest(true);
+rows.forEach((R,ri)=>{q.clear();const n=R.n||8;for(let i=0;i<n;i++){const k=R.k||(i%2?'f':'m');q.add({k,kit:kits[i%2],hair:(k=='m'?['short04','short02','short03']:['ponytail01','braid01','bob02'])[i%3],hc:['#2a1a12','#120c0a','#6b4424'][i%3],skin:['#ffffff','#c99a78','#7a4f38'][i%3],beard:i%3==0?.6:0,num:[7,10,9,4,23,1,11,8][i%8],name:i%2?'لولو':'حمود',gk:R.gk})}q.names('DejaVu Sans');
+q.people.forEach((p,i)=>{const cl=clips[R.c];const t=R.t?R.t[0]+(R.t[1]-R.t[0])*i/(n-1):cl.dur*i/(n-1);const st={x:(i-(n-1)/2)*(R.sp||1.5),y:0,z:0,h:R.h||0,vx:0,vz:0,act:R.c,at:t,snap:true};p.an.update(st,.1);p.an.aw=1;p.an.update(st,1);});
+cam.position.set(0,R.cy||1.5,R.d||8);cam.lookAt(0,R.ly||.9,0);cam.aspect=6;cam.fov=R.f||16;cam.updateProjectionMatrix();q.draw(cam.position,R.lod==='mid'?0:R.lod==='low'?0:50,R.lod==='low'?0:90);
+r.setViewport(0,(rows.length-1-ri)*250,1500,250);r.setScissor(0,(rows.length-1-ri)*250,1500,250);r.render(sc,cam)});window.done=1};
