@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 import os
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-crop={'koora':(.12,.12,.93,1),'dodge':(0,0,1,1),'hayat':(0,0,1,1),'ana-hon':(.02,.04,1,1)}
+crop={'koora':(0,0,.86,.9),'dodge':(0,0,1,1),'hayat':(0,0,1,1),'ana-hon':(.02,.04,1,1)}
 for n,(a,b,c,d) in crop.items():
     im=Image.open(f'{D}/shots/{n}.jpg').convert('RGB'); w,h=im.size; im=im.crop((int(a*w),int(b*h),int(c*w),int(d*h)))
     if im.width>1000: im=im.resize((1000,round(im.height*1000/im.width)),Image.LANCZOS)
