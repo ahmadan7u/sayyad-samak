@@ -23,28 +23,10 @@
     { k: "ana-hon", t: "أنا هون", d: "جزيرة ليلها ما بيخلص، وقنديلين", ch: "hon-", p: "hon/save", st: (d) => !d || !d.d ? "" : d.d.end && d.d.end[0] ? "وصلتوا للشروق" : "رحلتكم محفوظة، كمّلوا" },
     { k: "dodge", t: "صياد السمك", d: "ارموا الطابة وتفادوها، أو سوا ضد روبوتات", ch: "dodge-", p: "dodge/stats", st: wins }
   ];
-  const I = {
-    // أيقونات بسيطة 24×24
-    most: '<path d="M7.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2.5 19c0-3 2-5 5-5s4.5 2 4.5 5M12 19c0-3 1.5-5 4.5-5s5 2 5 5"/>',
-    draw: '<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5"/>',
-    rps: '<path d="M6 4.5l9 11M18 4.5l-9 11M7 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M17 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>',
-    bs: '<path d="M3 14h18l-2.5 5h-13zM7 14v-4h9v4M11 10V5"/>',
-    xo: '<path d="M4 4l6 6M10 4l-6 6M17 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 3v18M3 12h18"/>',
-    mem: '<path d="M4 6h8v12H4zM15 7l5 1.5-3 10.5-2-.6"/>',
-    c4: '<path d="M4 4h16v16H4z"/><path d="M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M15.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M8.5 17a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M15.5 17a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/>',
-    dots: '<path d="M6 6h12v12M6 6v12"/><path d="M6 6h.01M18 6h.01M6 18h.01M18 18h.01" stroke-width="4"/>',
-    hang: '<path d="M4 20h9M7 20V4h9v3M16 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M16 12v5"/>',
-    react: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
-    td: '<path d="M4 5h16v11h-8l-4 4v-4H4zM12 8v3M12 13.5h.01"/>',
-    wyr: '<path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/>',
-    know: '<path d="M12 20C5 15.5 3.5 12 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3-1.5 6.5-8.5 11z"/>',
-    court: '<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z"/>',
-    home: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01"/>'
-  };
   const MINI = { most: "مين أكتر؟", draw: "ارسم وخمّن", rps: "حجر ورقة مقص", bs: "معركة السفن", xo: "إكس أو", mem: "سباق الذاكرة", c4: "أربعة بخط", dots: "النقاط والمربعات", hang: "المشنقة", react: "سباق السرعة", td: "صراحة ولا جرأة؟", wyr: "شو بتختار؟", know: "قديش بتعرفني؟", court: "المحكمة", home: "صورنا وذكرياتنا" };
   const kv = {};
   let where = null, last = ls.g("hub_last"), mg = null;
-  const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`, set = (e, h) => {
+  const set = (e, h) => {
     if (e._h !== h) {
       e._h = h;
       e.innerHTML = h;
@@ -70,8 +52,8 @@
       const s2 = g.st(kv[g.p]);
       return `<a class="g" href="${g.k}/" data-g="${g.k}"><img src="hub/${g.k}.webp" alt="">${where === g.k ? `<span class="in">${NAME[ot()]} جوا هلأ</span>` : ""}<div><h2>${g.t}</h2><p>${g.d}</p>${s2 ? `<p class="st">${s2}</p>` : ""}</div></a>`;
     }).join(""));
-    const row = (k, sub, c = "") => `<a class="m ${c}" href="mini/?g=${k}" data-g="mini">${icon(k)}<span>${MINI[k]}${sub ? `<small>${sub}</small>` : ""}</span></a>`;
-    set($("#small"), Object.keys(MINI).filter((k) => k !== "court" && k !== "home").map((k) => row(k, k === "most" ? miniSub(k) || "165 سؤال، وكل واحد يختار: حمود ولا لولو" : miniSub(k), k === "most" ? "wide" : "")).join("") + row("court", "كل واحد يحكي قصته، والحكم محايد", "wide c") + row("home", "ألبومكم وصورة كل واحد", "wide all"));
+    const row = (k, sub, c = "") => `<a class="m ${c}" href="mini/?g=${k}" data-g="mini"><img src="hub/t/${k}.webp" alt="" loading="lazy"><span>${MINI[k]}${sub ? `<small>${sub}</small>` : ""}</span></a>`;
+    set($("#small"), Object.keys(MINI).filter((k) => k !== "court" && k !== "home").map((k) => row(k, k === "most" ? miniSub(k) || "165 سؤال، وكل واحد يختار: حمود ولا لولو" : miniSub(k), k === "most" ? "wide" : "")).join("") + row("court", "كل واحد يحكي قصته", "") + row("home", "ألبومكم سوا", ""));
     const av = (p) => {
       const x = kv["g/prof_" + p], on = p === me || p === ot() && where;
       const c = `av ${p}${on ? " on" : ""}`;
@@ -124,19 +106,40 @@
     ls.s("mk_me", ot());
     location.reload();
   };
+  const inApp = matchMedia("(display-mode: standalone),(display-mode: fullscreen)").matches || navigator.standalone === true, ios = /iPhone|iPad/.test(navigator.userAgent), phone = ios || /Android/.test(navigator.userAgent);
   let ask = null;
+  const card = (v) => {
+    $("#app").hidden = !v || inApp;
+  };
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     ask = e;
-    $("#inst").hidden = false;
+    $("#how").hidden = true;
+    card(true);
   });
-  $("#inst").onclick = () => {
-    if (ask) ask.prompt();
-    ask = null;
-    $("#inst").hidden = true;
-  };
   addEventListener("appinstalled", () => {
-    $("#inst").hidden = true;
+    ls.s("hub_inst", "1");
+    card(false);
+  });
+  if (phone && !ls.g("hub_inst")) card(true);
+  $("#inst").onclick = async () => {
+    if (ask) {
+      const a = ask;
+      ask = null;
+      a.prompt();
+      await a.userChoice.catch(() => {
+      });
+      return;
+    }
+    const o = $("#how");
+    o.innerHTML = ios ? "<li>اكبس زر المشاركة تحت.</li><li>اختار «إضافة إلى الشاشة الرئيسية».</li>" : "<li>إذا الصفحة مفتوحة جوا تطبيق تاني، اكبس ⋮ واختار «فتح في Chrome».</li><li>بكروم اكبس ⋮ فوق.</li><li>اختار «إضافة إلى الشاشة الرئيسية» وبعدها «تثبيت».</li>";
+    o.hidden = false;
+  };
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {
+  });
+  const born = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - born > 18e5 && navigator.onLine) location.reload();
   });
   draw();
   if (!ok) return;

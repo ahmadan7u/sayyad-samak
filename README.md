@@ -1,6 +1,6 @@
 # ألعاب حمود ولولو
 
-منصة وحدة لكل الألعاب: الجذر صفحة المنصة (`index.html` و `hub.js`، المصدر بـ `platform-src`)، و `hayat` و `koora` و `ana-hon` و `dodge` ألعاب كبيرة، و `mini` الألعاب الصغيرة والمحكمة. الخطوط Lalezar و Readex Pro (OFL).
+منصة وحدة لكل الألعاب: الجذر صفحة المنصة (`index.html` و `hub.js`، المصدر بـ `platform-src`)، و `sw.js` لتنزيلها كتطبيق (بيحفظ ملفات المنصة بس)، و `hayat` و `koora` و `ana-hon` و `dodge` ألعاب كبيرة، و `mini` الألعاب الصغيرة والمحكمة. الخطوط Lalezar و Readex Pro (OFL).
 
 ## صياد السمك 3D
 

@@ -102,8 +102,9 @@ header h1{font-size:30px;flex:1}
 .timer text{font:700 22px "Readex Pro",sans-serif;fill:var(--ink)}
 input[type=text]{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:16px;border:2px solid #ffffff30;background:#ffffff10;color:var(--ink)}
 .games{display:grid;gap:12px}
-.game{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;text-align:start;background:var(--card);padding:14px;border-radius:22px;width:100%}
+.game{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;text-align:start;background:var(--card);padding:10px;border-radius:22px;width:100%}
 .game .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-family:Lalezar,sans-serif;font-size:26px;color:#3b0a1e}
+.pic{width:104px;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}.feat{overflow:hidden}.feat .top{display:block;width:calc(100% + 40px);margin:-18px -20px 8px;aspect-ratio:27/13;object-fit:cover}
 .game h2{font-size:24px}
 .game p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .score{font-size:13px;color:var(--acc);margin-top:4px;display:block}
@@ -424,10 +425,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   <div class="tally"><span><b class="hc">${tot("h")}</b> فوز لحمود</span><span><b class="lc">${tot("l")}</b> فوز للولو</span></div>
   <p class="sub" style="margin-top:0">أهلين ${esc(NAMES[me])}! ${online ? `${NAMES[other(me)]} ${gx(other(me), "فاتح", "فاتحة")} هلأ، يلا اختاروا لعبة.` : `اللي بيختار لعبة بتفتح عند التنين سوا.`}</p>
   ${assets ? `<div class="row" style="margin:0 0 6px"><label class="danger upl">${avUrl(me) ? "غيّر صورتك" : "حط صورتك"}<input type="file" accept="image/*" data-up="av" hidden></label></div>` : ""}
-  <button class="feat" data-act="go" data-g="most"><span class="disp">مين أكتر؟</span><span>165 سؤال، 30 ثانية، وكل واحد يختار: حمود ولا لولو. اتفقتو؟ نقطة. اختلفتو؟ تحدي.</span><span class="score">اتفقتو ${s.sc.most.a} من ${s.sc.most.p}</span></button>
+  <button class="feat" data-act="go" data-g="most"><img class="top" src="../hub/t/most.webp" alt=""><span class="disp">مين أكتر؟</span><span>165 سؤال، 30 ثانية، وكل واحد يختار: حمود ولا لولو. اتفقتو؟ نقطة. اختلفتو؟ تحدي.</span><span class="score">اتفقتو ${s.sc.most.a} من ${s.sc.most.p}</span></button>
   <h3 class="sec">ألعاب سوا</h3>
   <div class="games g2">${GAMES.map((g) => gbtn(g, s)).join("")}</div>
-  <button class="feat court" data-act="go" data-g="court"><span class="disp">المحكمة ⚖</span><span>في خلاف؟ كل واحد يحكي قصته من تلفونه، بالكتابة أو بالصوت، والحكم بيقرر بحياد وبدون لوم.</span></button>
+  <button class="feat court" data-act="go" data-g="court"><img class="top" src="../hub/t/court.webp" alt=""><span class="disp">المحكمة ⚖</span><span>في خلاف؟ كل واحد يحكي قصته من تلفونه، بالكتابة أو بالصوت، والحكم بيقرر بحياد وبدون لوم.</span></button>
   <h3 class="sec">أسئلة وتحديات</h3>
   <div class="games">${QGAMES.map((g) => gbtn(g, s)).join("")}</div>
   <h3 class="sec">ذكرياتنا</h3>
@@ -1122,7 +1123,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     { k: "wyr", t: "شو بتختار؟", d: "اختار، وخمّن شو رح يختار التاني.", c: "#3d9bff", i: "⇄" },
     { k: "know", t: "قديش بتعرفني؟", d: "واحد بيكتب الجواب، والتاني بيخمّن.", c: "#5fe3a1", i: "♥" }
   ];
-  const gbtn = (g, s) => `<button class="game" data-act="go" data-g="${g.k}"><span class="ic" style="background:${g.c}">${g.i}</span><span><h2>${g.t}</h2><p>${g.d}</p><span class="score">${scoreLine2(g.k, s)}</span></span></button>`;
+  const gbtn = (g, s) => `<button class="game" data-act="go" data-g="${g.k}"><img class="pic" src="../hub/t/${g.k}.webp" alt="" loading="lazy"><span><h2>${g.t}</h2><p>${g.d}</p><span class="score">${scoreLine2(g.k, s)}</span></span></button>`;
   const COLORS = ["#2b0a17", "#e63946", "#3d9bff", "#2a9d8f", "#ffb703", "#8338ec"];
   let myStrokes = [], myR = -1, curStroke = null, penC = COLORS[0], saving = false, savePending = false;
   const dleft = () => S ? Math.max(0, DRAW_SECS - (Date.now() - (S.t0 || 0)) / 1e3) : DRAW_SECS;
