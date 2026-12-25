@@ -5,7 +5,7 @@ const inflate = async (b, o, n) => new Uint8Array(await new Response(new Blob([n
 function un16(u, n, k) { const N = n * k, r = new Int16Array(N); for (let j = 0; j < k; j++) { let a = 0; for (let i = 0; i < n; i++) { const q = j * n + i; a = (a + (u[q] | u[N + q] << 8)) & 65535; r[i * k + j] = a; } } return r; }
 function un8(u, n, k) { const r = new Uint8Array(n * k); for (let j = 0; j < k; j++) { let a = 0; for (let i = 0; i < n; i++) { a = (a + u[j * n + i]) & 255; r[i * k + j] = a; } } return r; }
 function un2(u) { const N = WS * WS, r = new Float32Array(N); let first = 0; for (let j = 0; j < WS; j++) { let a = 0; for (let i = 0; i < WS; i++) { const q = j * WS + i, d = u[q] | u[N + q] << 8; if (!i) { first = (first + d) & 65535; a = first; } else a = (a + d) & 65535; r[q] = a / 100 - 32; } } return r; }
-const RANGE = { palm: 420, tree: 330, cyp: 420, boug: 200, lamp: 230, signal: 200, plant: 75, ac: 95, dish: 120, tank: 220, solar: 200, bench: 90, chair: 75, table: 85, umbrella: 200, lounger: 110, planter: 110, bin: 80, hydrant: 80, cone: 80 };
+const RANGE = { palm: 420, tree: 330, cyp: 420, boug: 200, lamp: 230, signal: 200, plant: 52, ac: 80, dish: 100, tank: 170, solar: 200, bench: 90, chair: 75, table: 85, umbrella: 200, lounger: 110, planter: 110, bin: 80, hydrant: 80, cone: 80 };
 export class World {
   async load(base, tick = () => {}, level = 0) {
     this.level = level; const j = async (u, k) => { const r = await fetch(base + u); if (!r.ok) throw new Error(u); const d = await r[k](); tick(); return d; };
