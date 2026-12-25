@@ -43,9 +43,9 @@ function mix(o, s, w, mask) {
 }
 function norm(o) { for (let i = 0; i < NB; i++) { const b = 3 + i * 4, l = 1 / (Math.hypot(o[b], o[b + 1], o[b + 2], o[b + 3]) || 1); o[b] *= l; o[b + 1] *= l; o[b + 2] *= l; o[b + 3] *= l; } }
 function rotLocal(o, i, ax, a) { const b = 3 + i * 4, s = Math.sin(a / 2), w = Math.cos(a / 2), x = ax === 0 ? s : 0, y = ax === 1 ? s : 0, z = ax === 2 ? s : 0, X = o[b], Y = o[b + 1], Z = o[b + 2], Q = o[b + 3]; o[b] = w * X + x * Q + y * Z - z * Y; o[b + 1] = w * Y - x * Z + y * Q + z * X; o[b + 2] = w * Z + x * Y - y * X + z * Q; o[b + 3] = w * Q - x * X - y * Y - z * Z; }
-let MASK = null; const OFF = [0, .18, 0, .80, 0, 0]; // حتى تتقدّم نفس الرجل بالمشي والهرولة والركض بنفس اللحظة
+let MASK = null, ARM = null; const OFF = [0, .18, 0, .80, 0, 0]; // حتى تتقدّم نفس الرجل بالمشي والهرولة والركض بنفس اللحظة
 export class Anim {
-  constructor(k, scale = 1) { this.k = k; this.scale = scale; this.o = new Float32Array(91); this.ph = Math.random(); this.idt = Math.random() * 3; this.w = [1, 0, 0, 0, 0, 0]; this.act = null; this.aw = 0; this.at = 0; this.old = null; this.ow = 0; this.lean = 0; this.pitch = 0; this.look = 0; this.up = 0; this.upc = null; this.bones = new Float32Array(NB * 12); this.joint = new Float32Array(NB * 3); this.lv = 0; if (!MASK) MASK = P.bones.map(b => UP.has(b)); }
+  constructor(k, scale = 1) { this.k = k; this.scale = scale; this.o = new Float32Array(91); this.ph = Math.random(); this.idt = Math.random() * 3; this.w = [1, 0, 0, 0, 0, 0]; this.act = null; this.aw = 0; this.at = 0; this.old = null; this.ow = 0; this.lean = 0; this.pitch = 0; this.look = 0; this.up = 0; this.upc = null; this.bones = new Float32Array(NB * 12); this.joint = new Float32Array(NB * 3); this.lv = 0; if (!ARM) { ARM = P.bones.map(() => -1); for (const s of ['_l', '_r']) { ARM[IDX['upperarm' + s]] = IDX['lowerarm' + s]; ARM[IDX['lowerarm' + s]] = IDX['hand' + s]; } } if (!MASK) MASK = P.bones.map(b => UP.has(b)); }
   // st: x,y,z,h (اتجاه), vx,vz, act (اسم الحركة), at (وقتها), up (حركة للجزء العلوي), look (زاوية الراس)
   update(st, dt) {
     const o = this.o, sp = Math.hypot(st.vx, st.vz), s = Math.sin(st.h), c = Math.cos(st.h), fw = st.vx * s + st.vz * c, sd = st.vx * c - st.vz * s; // sd: يسار اللاعب +
@@ -70,24 +70,35 @@ export class Anim {
     const lk = Math.max(-1.15, Math.min(1.15, st.look || 0)); this.look += (lk - this.look) * (1 - Math.exp(-dt * 8)); if (free > .1 || st.lookAlways) { rotLocal(o, IDX.head, 1, this.look * .55); rotLocal(o, IDX.neck_01, 1, this.look * .3); rotLocal(o, IDX.spine_03, 1, this.look * .15); }
     if (st.nod) { rotLocal(o, IDX.head, 0, st.nod * .5); rotLocal(o, IDX.spine_02, 0, st.nod * .5); rotLocal(o, IDX.spine_01, 0, st.nod * .3); }
     if (st.idle === 'stand' || st.calm) { const q = free * (this.w[0]); rotLocal(o, IDX.thigh_l, 2, -.16 * q); rotLocal(o, IDX.thigh_r, 2, .16 * q); }
-    if (st.sk) { // مهارة: رجل بتلف حوالين الكورة والدراعين مفتوحين
+    if (st.sk === 'trap') { const w = Math.sin(st.sku * Math.PI); rotLocal(o, IDX.thigh_r, 0, -.50 * w); rotLocal(o, IDX.calf_r, 0, .42 * w); rotLocal(o, IDX.spine_01, 0, .12 * w); rotLocal(o, IDX.upperarm_l, 2, .3 * w); rotLocal(o, IDX.upperarm_r, 2, -.3 * w); } else if (st.sk) { // مهارة: رجل بتلف حوالين الكورة والدراعين مفتوحين
       const u = st.sku, w = Math.sin(Math.min(1, u * 1.15) * Math.PI), m = st.sk === 'stepM' ? -1 : 1, L = m > 0 ? '_l' : '_r', R = m > 0 ? '_r' : '_l';
       if (st.sk === 'spin') { rotLocal(o, IDX.thigh_r, 0, -.55 * w); rotLocal(o, IDX.calf_r, 0, .8 * w); } else if (st.sk === 'drag') { rotLocal(o, IDX.thigh_r, 0, -.7 * w); rotLocal(o, IDX.calf_r, 0, .5 * w); } else { const q = Math.sin(Math.min(1, u * 1.8) * Math.PI); rotLocal(o, IDX['thigh' + L], 0, -.6 * q); rotLocal(o, IDX['thigh' + L], 2, .5 * m * Math.sin(Math.min(1, u * 1.8) * 6.283)); rotLocal(o, IDX.spine_02, 2, -.22 * m * q); }
       rotLocal(o, IDX.upperarm_l, 2, .5 * w); rotLocal(o, IDX.upperarm_r, 2, -.5 * w); rotLocal(o, IDX.spine_01, 0, .16 * w);
     }
+    if (st.ik) { this.ik = st.ik; } { const t = st.ik ? 1 : 0; this.ikw = st.snap ? t : (this.ikw || 0) + (t - (this.ikw || 0)) * (1 - Math.exp(-dt * (t ? 22 : 7))); }
+    st.lw = 0; if (st.sk && st.bl) { const u = st.sku, b = (a, c) => u <= a || u >= c ? 0 : Math.min(1, Math.sin((u - a) / (c - a) * Math.PI) * 1.8); let s = '_r'; if (st.sk === 'trap') st.lw = b(-.35, .8); else if (st.sk === 'drag') st.lw = b(.02, .75); else if (st.sk === 'spin') { st.lw = b(.0, .48); const q = b(.46, .95); if (q > st.lw) { st.lw = q; s = '_l'; } } st.lt = IDX['thigh' + s]; st.lc = IDX['calf' + s]; st.lf = IDX['foot' + s]; }
+    st.roll = 0; if (st.dv) { const e = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, q = e(.08, .30, st.at) * (1 - e(.62, .95, st.at)), y = o[1] * P[this.k].leg * this.scale; if (st.dv < 0) st.y = -Math.max(0, y - .26) * .85 * q; else { st.y = .30 * q; st.roll = .55 * q * st.ds; } } // غطسة واطية أو عالية
     this.solve(st, free);
   }
   solve(st, free = 1) {
-    const o = this.o, off = P[this.k].off, hd = P[this.k].heads, sc = this.scale, par = P.parents, B = this.bones, J = this.joint;
+    const ik = this.ikw > .01 ? this.ik : null, kw = this.ikw, o = this.o, off = P[this.k].off, hd = P[this.k].heads, sc = this.scale, par = P.parents, B = this.bones, J = this.joint;
     // جذر: اتجاه + ميلان
-    const l = this.lean * free, p = this.pitch * free, sh = Math.sin(st.h / 2), ch = Math.cos(st.h / 2), sl = Math.sin(l / 2), cl = Math.cos(l / 2), sp = Math.sin(p / 2), cp = Math.cos(p / 2);
+    const l = this.lean * free + (st.roll || 0), p = this.pitch * free, sh = Math.sin(st.h / 2), ch = Math.cos(st.h / 2), sl = Math.sin(l / 2), cl = Math.cos(l / 2), sp = Math.sin(p / 2), cp = Math.cos(p / 2);
     let ax = sp * cl, ay = sp * -sl * 0, az = cp * sl, aw = cp * cl; const n = 1 / Math.hypot(ax, ay, az, aw); ax *= n; az *= n; aw *= n; // pitch*roll تقريباً
     const rx = ch * ax + sh * az, ry = ch * ay + sh * aw, rz = ch * az - sh * ax, rw = ch * aw - sh * ay;
     for (let i = 0; i < NB; i++) {
       const b = 3 + i * 4, x = o[b], y = o[b + 1], z = o[b + 2], w = o[b + 3], pi = par[i], q = i * 4; let X, Y, Z, Q, px, py, pz, ox, oy, oz;
       if (pi < 0) { X = rx; Y = ry; Z = rz; Q = rw; px = st.x; py = st.y || 0; pz = st.z; ox = o[0] * sc; oy = o[1] * P[this.k].leg * sc; oz = o[2] * sc; } else { const r = pi * 4; X = W[r]; Y = W[r + 1]; Z = W[r + 2]; Q = W[r + 3]; px = HP[pi * 3]; py = HP[pi * 3 + 1]; pz = HP[pi * 3 + 2]; const f = off[i]; ox = f[0] * sc; oy = f[1] * sc; oz = f[2] * sc; }
       const tx = 2 * (Y * oz - Z * oy), ty = 2 * (Z * ox - X * oz), tz = 2 * (X * oy - Y * ox); px += ox + Q * tx + Y * tz - Z * ty; py += oy + Q * ty + Z * tx - X * tz; pz += oz + Q * tz + X * ty - Y * tx; HP[i * 3] = J[i * 3] = px; HP[i * 3 + 1] = J[i * 3 + 1] = py; HP[i * 3 + 2] = J[i * 3 + 2] = pz;
-      const a = Q * x + X * w + Y * z - Z * y, bb = Q * y - X * z + Y * w + Z * x, cc = Q * z + X * y - Y * x + Z * w, d = Q * w - X * x - Y * y - Z * z; W[q] = a; W[q + 1] = bb; W[q + 2] = cc; W[q + 3] = d;
+      let a = Q * x + X * w + Y * z - Z * y, bb = Q * y - X * z + Y * w + Z * x, cc = Q * z + X * y - Y * x + Z * w, d = Q * w - X * x - Y * y - Z * z;
+      let tg = ik && ARM[i] > 0 ? ik : null, tw = kw; // الإيدين بتروح للكورة نفسها
+      if (st.lw > .02 && (i === st.lt || i === st.lc)) { // الرجل بتنحط عالكورة: مفصل الركبة محسوب
+        const c = st.lc, fo = st.lf, L1 = Math.hypot(...off[c]) * sc, L2 = Math.hypot(...off[fo]) * sc, T = [st.bl[0], st.bl[1] + .20, st.bl[2]]; tw = st.lw;
+        if (i === st.lt) { let dx = T[0] - px, dy = T[1] - py, dz = T[2] - pz; const D = Math.hypot(dx, dy, dz) || 1, R = Math.min(D, (L1 + L2) * .985); st.lk = Math.max(0, Math.min(1, (L1 + L2 + .22 - D) / .2)); dx /= D; dy /= D; dz /= D; const ca = Math.max(-1, Math.min(1, (L1 * L1 + R * R - L2 * L2) / (2 * L1 * R))), sa = Math.sqrt(1 - ca * ca); let fx = Math.sin(st.h), fz = Math.cos(st.h), fy = 0; const k = fx * dx + fz * dz; fx -= dx * k; fy -= dy * k; fz -= dz * k; const fl = Math.hypot(fx, fy, fz) || 1; tg = [px + (dx * ca + fx / fl * sa) * L1, py + (dy * ca + fy / fl * sa) * L1, pz + (dz * ca + fz / fl * sa) * L1]; } else tg = T; tw *= st.lk; }
+      if (tg) {
+        const f = off[ARM[i] > 0 ? ARM[i] : i === st.lt ? st.lc : st.lf], ux = 2 * (bb * f[2] - cc * f[1]), uy = 2 * (cc * f[0] - a * f[2]), uz = 2 * (a * f[1] - bb * f[0]); let cx = f[0] + d * ux + bb * uz - cc * uy, cy = f[1] + d * uy + cc * ux - a * uz, cz = f[2] + d * uz + a * uy - bb * ux; const cn = Math.hypot(cx, cy, cz) || 1; cx /= cn; cy /= cn; cz /= cn; let gx = tg[0] - px, gy = tg[1] - py, gz = tg[2] - pz; const gn = Math.hypot(gx, gy, gz) || 1; gx = cx + (gx / gn - cx) * tw; gy = cy + (gy / gn - cy) * tw; gz = cz + (gz / gn - cz) * tw; const g2 = Math.hypot(gx, gy, gz) || 1; gx /= g2; gy /= g2; gz /= g2;
+        let ex = cy * gz - cz * gy, ey = cz * gx - cx * gz, ez = cx * gy - cy * gx, ew = 1 + cx * gx + cy * gy + cz * gz; const en = Math.hypot(ex, ey, ez, ew); if (en > 1e-4) { ex /= en; ey /= en; ez /= en; ew /= en; const A = ew * a + ex * d + ey * cc - ez * bb, B2 = ew * bb - ex * cc + ey * d + ez * a, C2 = ew * cc + ex * bb - ey * a + ez * d, D2 = ew * d - ex * a - ey * bb - ez * cc; a = A; bb = B2; cc = C2; d = D2; } }
+      W[q] = a; W[q + 1] = bb; W[q + 2] = cc; W[q + 3] = d;
       const h = hd[i], m = i * 12, m00 = (1 - 2 * (bb * bb + cc * cc)) * sc, m01 = 2 * (a * bb - cc * d) * sc, m02 = 2 * (a * cc + bb * d) * sc, m10 = 2 * (a * bb + cc * d) * sc, m11 = (1 - 2 * (a * a + cc * cc)) * sc, m12 = 2 * (bb * cc - a * d) * sc, m20 = 2 * (a * cc - bb * d) * sc, m21 = 2 * (bb * cc + a * d) * sc, m22 = (1 - 2 * (a * a + bb * bb)) * sc;
       B[m] = m00; B[m + 1] = m01; B[m + 2] = m02; B[m + 3] = px - (m00 * h[0] + m01 * h[1] + m02 * h[2]); B[m + 4] = m10; B[m + 5] = m11; B[m + 6] = m12; B[m + 7] = py - (m10 * h[0] + m11 * h[1] + m12 * h[2]); B[m + 8] = m20; B[m + 9] = m21; B[m + 10] = m22; B[m + 11] = pz - (m20 * h[0] + m21 * h[1] + m22 * h[2]);
     }
