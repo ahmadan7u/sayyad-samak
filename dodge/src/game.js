@@ -759,7 +759,7 @@ function startBot() { mode = 'bot'; P[OTHER(me)].local = true; Object.assign(bot
 document.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => { Sfx.unlock(); goFull(); botLevel = +b.dataset.bot; startBot(); });
 $('#bagain').onclick = () => { const m = mode, k = kind; toLobby(); if (m === 'bot') k === 'coop' ? startSolo() : startBot(); else goOnline(k === 'coop' ? 'c' : 'd'); };
 $('#bmenu').onclick = $('#bleave').onclick = toLobby;
-$('#bhome').onclick = () => { location.href = '/'; };
+$('#bhome').onclick = () => { location.href = '../'; };
 document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { me = b.dataset.who; try { localStorage.setItem('mk_me', me); } catch (e) {} $('#who').classList.add('hide'); boot().catch(fail); });
 function goFull() {
   const el = document.documentElement;

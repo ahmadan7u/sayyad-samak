@@ -54,8 +54,9 @@ body.short .ov{padding:8px}body.short .card{padding:10px 20px;max-width:760px}bo
 /* شارة Netlify بتقعد تحت عاليمين، فبنرفع الأزرار فوقها */
 .btns{bottom:max(68px,env(safe-area-inset-bottom))}.ov,body.short .ov{padding-bottom:62px}
 </style>
-<script>window.__diag=function(k,m){try{fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({kind:k,msg:m,me:localStorage.getItem('mk_me'),ua:navigator.userAgent})})}catch(e){}};window.addEventListener('error',function(e){__diag('dodge-err',(e.message||'load')+' '+(e.lineno||'')+':'+(e.colno||''));var l=document.getElementById('ldm');if(l)l.textContent='صار خطأ بفتح اللعبة: '+(e.message||'')},true);</script>
-<script src="/supabase.js"></script>
+<script>try{var q=new URLSearchParams(location.hash.slice(1));if(q.get('k')){localStorage.setItem('mk_room',q.get('k'));if(/^[hl]$/.test(q.get('p')||''))localStorage.setItem('mk_me',q.get('p'));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
+<script>window.__diag=function(k,m){try{fetch('https://hamoud-w-lulu.netlify.app/api/log',{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({kind:k,msg:m,me:localStorage.getItem('mk_me'),ua:navigator.userAgent})})}catch(e){}};window.addEventListener('error',function(e){__diag('dodge-err',(e.message||'load')+' '+(e.lineno||'')+':'+(e.colno||''));var l=document.getElementById('ldm');if(l)l.textContent='صار خطأ بفتح اللعبة: '+(e.message||'')},true);</script>
+<script src="./supabase.js"></script>
 </head><body>
 <canvas id="c"></canvas>
 <div id="hme" class="pill"></div><div id="hmid" class="pill"></div><div id="hop" class="pill"></div>
@@ -79,11 +80,12 @@ body.short .ov{padding:8px}body.short .card{padding:10px 20px;max-width:760px}bo
   <p style="margin-top:14px">أو العب لحالك:</p>
   <div class="row"><button class="sec" id="bsolo">🤖 روبوتات</button><button class="sec" data-bot="0">ماتش سهل</button><button class="sec" data-bot="1">وسط</button><button class="sec" data-bot="2">صعب</button></div>
   <details class="tips"><summary>كيف بنلعب؟</summary>إصبعك الشمال بيحرّكك · <b>ارمي:</b> اكبس وطوّل للقوة، <b>واسحب نفس الإصبع لتوجّه العلامة</b> (يمين وشمال وفوق وتحت)، وفلّت. الطابة بتروح مطرح العلامة بالضبط، فارمي قدام اللي بيركض · <b>امسك:</b> اكبس قبل ما توصلك الطابة بلحظة، ولازم تكون قريبة من إيديك. بكير أو متأخر بتخسر قلب، والطابة القوية وقتها أضيق. إذا فلتت بالهوا، اكبس كمان مرة قبل ما توقع · <b>تفادى</b> مع الجويستك لجنب = قفزة، وبدون جويستك = بتوطّي · <b>نط</b> للطابات الواطية · 3 تفاديات أو مسكات = <b>رمية نار 🔥</b> أسرع وأصعب بالمسك<br><b>الروبوتات:</b> 7 موجات وآخرها الزعيم · <b>مرّر</b> لشريكك وضربته بتصير ×3 · إذا وقع، وقّف جنبه لترجّعه</details>
-  <p id="lstats" style="color:#ffc23d"></p><p id="lmsg"></p>
+  <p id="nokey" style="display:none;color:#ffc23d">لتلعبوا سوا، افتح الرابط الخاص فيك مرة وحدة.</p><p id="lstats" style="color:#ffc23d"></p><p id="lmsg"></p>
   <div class="row" style="align-items:center"><span style="font-size:14px;color:#f1bfd0">الرسومات:</span><button class="sec g" data-g="-1">بسيطة</button><button class="sec g" data-g="0">خفيفة</button><button class="sec g" data-g="1">وسط</button><button class="sec g" data-g="2">عالية</button></div><p id="gmsg" style="font-size:13px"></p>
-  <div class="row"><button class="sec" onclick="location.href='/'">↩ رجوع للألعاب</button></div>
+  <div class="row"><button class="sec" onclick="location.href='../'">↩ كل الألعاب</button></div>
 </div></div>
-<div id="end" class="ov hide"><div class="card"><h1 id="endt"></h1><p id="ends"></p><div class="row"><button class="main" id="bagain">كمان مرة</button><button class="sec" id="bmenu">القائمة</button><button class="sec" id="bhome">رجوع للألعاب</button></div></div></div>
+<div id="end" class="ov hide"><div class="card"><h1 id="endt"></h1><p id="ends"></p><div class="row"><button class="main" id="bagain">كمان مرة</button><button class="sec" id="bmenu">القائمة</button><button class="sec" id="bhome">كل الألعاب</button></div></div></div>
 <div id="wait" class="ov hide"><div class="card"><h1 id="waitt"></h1><p>عم نستنى يرجع الاتصال، واللعبة بتكمّل لحالها</p><button class="sec" id="bleave">اطلع من الماتش</button></div></div>
-<script src="./game.js" onerror="document.getElementById('ldm').textContent='النت قطع وإحنا نحمّل اللعبة. جرّب كمان مرة.'"></script>
+<script>try{if(!localStorage.getItem('mk_room'))document.getElementById('nokey').style.display=''}catch(e){}</script>
+<script src="./game.js?v=46bd9186b" onerror="document.getElementById('ldm').textContent='النت قطع وإحنا نحمّل اللعبة. جرّب كمان مرة.'"></script>
 </body></html>

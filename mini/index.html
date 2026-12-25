@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function() {
+  function send(kind, msg) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open("POST", "https://hamoud-w-lulu.netlify.app/api/log", true);
+      x.send(JSON.stringify({ kind, msg: String(msg).slice(0, 500), ua: navigator.userAgent, url: location.pathname, me: (function() {
+        try {
+          return localStorage.getItem("mk_me");
+        } catch (e) {
+          return "nols";
+        }
+      })(), room: (function() {
+        try {
+          return !!localStorage.getItem("mk_room");
+        } catch (e) {
+          return "nols";
+        }
+      })() }));
+    } catch (e) {
+    }
+  }
+  function show(msg) {
+    try {
+      var d = document.getElementById("fatal");
+      if (!d) {
+        d = document.createElement("div");
+        d.id = "fatal";
+        d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#900;padding:10px;border-radius:12px;font:14px sans-serif;direction:ltr;text-align:left";
+        (document.body || document.documentElement).appendChild(d);
+      }
+      d.textContent = "خطأ: " + msg;
+    } catch (e) {
+    }
+  }
+  window.__diag = send;
+  window.addEventListener("error", function(e) {
+    var m = (e.message || "error") + " @" + (e.filename || "").split("/").pop() + ":" + (e.lineno || 0);
+    send("error", m);
+    show(m);
+  });
+  window.addEventListener("unhandledrejection", function(e) {
+    send("reject", e.reason && (e.reason.message || e.reason.code) || e.reason);
+  });
+  send("boot", "open");
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b0a1e">
+<meta name="robots" content="noindex">
+<title>ألعاب حمود ولولو</title>
+<meta name="claude:search" content="منصة ألعاب لشخصين بالعربي يلعبوها كل واحد من تلفونه بنفس الوقت، متزامنة بينهم عن بعد. فيها مين أكتر بعدّاد 30 ثانية، ارسم وخمّن، حجر ورقة مقص، معركة السفن، إكس أو، سباق الذاكرة، صراحة ولا جرأة، وشو بتختار. وفيها محكمة بيحكي فيها كل واحد قصته بالكتابة أو بالصوت وبيطلع حكم محايد. شكلها خمري غامق بأزرار كبيرة زرقا وزهرية.">
+<script src="../supabase.js"></script>
+<script src="shim.js?v=eb131820"></script>
+<style>
+@font-face{font-family:Lalezar;font-weight:400;src:url(../hub/lalezar-arabic-400.woff2);font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Lalezar;font-weight:400;src:url(../hub/lalezar-latin-400.woff2);font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:"Readex Pro";font-weight:400;src:url(../hub/readex-pro-arabic-400.woff2);font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Readex Pro";font-weight:400;src:url(../hub/readex-pro-latin-400.woff2);font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:"Readex Pro";font-weight:600 700;src:url(../hub/readex-pro-arabic-600.woff2);font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Readex Pro";font-weight:600 700;src:url(../hub/readex-pro-latin-600.woff2);font-display:swap;unicode-range:U+0000-00FF}
+:root{color-scheme:dark;--bg:#3b0a1e;--card:#57132f;--card2:#6c1a3c;--ink:#fff3f6;--mute:#f1bfd0;--h:#3d9bff;--l:#ff5c9a;--acc:#ffc23d;--ok:#5fe3a1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);background-image:radial-gradient(circle at 15% 0%,#6a1636 0,transparent 45%),radial-gradient(circle at 100% 100%,#55102c 0,transparent 50%);color:var(--ink);font:16px/1.55 "Readex Pro",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:18px;min-height:48px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,.disp{font-family:Lalezar,"Readex Pro",sans-serif;font-weight:400;line-height:1.1;margin:0}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header h1{font-size:30px;flex:1}
+.ghost{background:#ffffff14;padding:8px 14px;min-height:44px;font-size:15px}
+.back{border-radius:18px;color:inherit;text-decoration:none;display:inline-flex;align-items:center}#hdr{display:flex;gap:8px;align-items:center;flex:none}
+.pill{display:inline-flex;gap:6px;align-items:center;background:#ffffff14;border-radius:99px;padding:4px 12px;font-size:14px}
+.card{background:var(--card);border-radius:26px;padding:20px;box-shadow:0 10px 30px #0004;margin-bottom:14px}
+.q{font-family:Lalezar,sans-serif;font-size:clamp(28px,7.5vw,40px);line-height:1.2;margin:10px 0 18px;text-align:center}
+.cat{color:var(--acc);font-weight:700;font-size:14px;text-align:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.big{min-height:120px;font-family:Lalezar,sans-serif;font-size:34px;box-shadow:0 6px 0 #0005;transition:transform .1s}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #0005}
+.h{background:var(--h)}.l{background:var(--l)}
+.opt{background:var(--card2);min-height:84px;padding:12px;font-weight:600;font-size:17px;border:3px solid transparent}
+.opt.sel{border-color:var(--acc);background:#7d2149}
+.main{width:100%;background:var(--acc);color:#3b0a1e;font-weight:700;font-size:18px;min-height:56px;margin-top:10px}
+.sub{color:var(--mute);text-align:center;font-size:15px;margin:8px 0}
+.status{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:#ffffff40;display:inline-block}
+.dot.on{background:var(--ok)}
+.res{text-align:center;padding:14px;border-radius:20px;margin:12px 0;font-weight:700;font-size:20px}
+.res.ok{background:#1e6b4b}.res.no{background:#7a2a1a}
+.chal{background:var(--acc);color:#3b0a1e;border-radius:20px;padding:16px;margin-top:10px}
+.chal b{display:block;font-family:Lalezar,sans-serif;font-size:22px;font-weight:400;margin-bottom:4px}
+.act{background:#fff3f6;color:#3b0a1e}
+.ans{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;margin:8px 0;background:#ffffff12}
+.ans .who{font-weight:700;padding:2px 10px;border-radius:99px;font-size:14px;flex:none}
+.ans .v{font-weight:600;text-align:start;flex:1;overflow-wrap:anywhere}
+.timer{display:flex;justify-content:center}
+.timer svg{width:74px;height:74px}
+.timer text{font:700 22px "Readex Pro",sans-serif;fill:var(--ink)}
+input[type=text]{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:16px;border:2px solid #ffffff30;background:#ffffff10;color:var(--ink)}
+.games{display:grid;gap:12px}
+.game{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;text-align:start;background:var(--card);padding:14px;border-radius:22px;width:100%}
+.game .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-family:Lalezar,sans-serif;font-size:26px;color:#3b0a1e}
+.game h2{font-size:24px}
+.game p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.score{font-size:13px;color:var(--acc);margin-top:4px;display:block}
+.hero{text-align:center;padding:6px 0 4px}
+.hero svg{width:min(280px,70vw);height:auto}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:330px;margin:10px auto}
+.cell{aspect-ratio:1;background:var(--card2);font-family:Lalezar,sans-serif;font-size:52px;border-radius:18px;min-height:0}
+.cell.xh{color:var(--h)}.cell.xl{color:var(--l)}.cell.win{background:#7d2149;outline:3px solid var(--acc)}
+.note{background:#ffc23d22;border:1px solid #ffc23d66;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.small{font-size:13px;color:var(--mute);text-align:center;margin-top:16px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.danger{background:#ffffff14;font-size:14px;padding:8px 14px;min-height:44px}
+.prog{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.track{flex:1;height:10px;background:#ffffff18;border-radius:99px;overflow:hidden;display:block}
+.track span{display:block;height:100%;border-radius:99px;transition:width .3s}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rps{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:110px}
+.emo{font-size:52px;line-height:1.1}
+.ans.col{flex-direction:column;justify-content:center}
+.cv{width:100%;aspect-ratio:1;display:block;border-radius:18px;background:#fff8f0;touch-action:none;cursor:crosshair}
+.sw{width:44px;height:44px;min-height:44px;border-radius:50%;border:3px solid #ffffff40;padding:0}
+.sw.on{border-color:var(--acc);transform:scale(1.1)}.sw.eras{background:#fff8f0;color:#3b0a1e;font-size:18px}
+.gform{display:flex;gap:8px;margin-top:10px}.gform input{flex:1}
+.word{color:var(--acc);font-size:22px}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.tile{aspect-ratio:1;min-height:0;background:var(--card2);font-size:34px;border-radius:14px;transition:transform .15s}
+.tile.up{background:#fff3f6;transform:rotateY(0)}.tile.got{background:#1e6b4b}
+.bsg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:340px;margin:6px auto}
+.bc{aspect-ratio:1;min-height:0;border-radius:8px;background:#1d4f7a;display:grid;place-items:center;font-size:20px;padding:0;color:#fff}
+button.bc:not([disabled]){background:#2b6aa3}button.bc:not([disabled]):hover{background:#3b86c9}
+.bc.ship{background:#9aa5b1}.bc.ghost2{background:#9aa5b155}.bc.hit{background:#e63946}.bc.miss{background:#0f2f4a;color:#7fd1ff}
+textarea{width:100%;font:inherit;font-size:17px;padding:14px;border-radius:16px;border:2px solid #ffffff30;background:#ffffff10;color:var(--ink);resize:vertical}
+.feat{display:flex;flex-direction:column;gap:6px;width:100%;text-align:start;background:var(--acc);color:#3b0a1e;padding:18px 20px;border-radius:26px;margin:10px 0 6px;box-shadow:0 8px 0 #0004}
+.feat .disp{font-size:38px}.feat .score{color:#7a2a1a;font-weight:700}
+.feat.court{background:#fff3f6;margin-top:18px}
+.sec{font-family:Lalezar,sans-serif;font-weight:400;font-size:24px;margin:20px 0 10px}
+.g2{grid-template-columns:minmax(0,1fr)}
+@media(min-width:520px){.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.vd .vh{font-size:30px;margin-bottom:6px}.vd .vs{font-size:17px}
+.side{border-radius:16px;padding:12px 14px;margin:10px 0;background:#ffffff10;border-inline-start:5px solid var(--h)}.side.l{border-color:var(--l)}
+.side b{font-family:Lalezar,sans-serif;font-weight:400;font-size:22px}.side p{margin:4px 0}
+.lab{color:var(--acc);font-weight:700}.lab2{display:block;margin-top:12px;font-size:18px}
+.verd{font-weight:600;font-size:18px}.line{text-align:center;font-family:Lalezar,sans-serif;font-size:24px;color:var(--acc);margin-top:14px}
+.stories{margin-top:14px;background:#ffffff0c;border-radius:16px;padding:10px 14px}.stories summary{cursor:pointer;font-weight:700;min-height:32px}
+.av{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;font-family:Lalezar,sans-serif;color:#fff;flex:none;border:3px solid var(--h);background:var(--h)}
+.av.l{border-color:var(--l);background:var(--l)}
+.av.sm{width:38px;height:38px;font-size:18px;border-width:2px}.av.sm+.av.sm{margin-inline-start:-10px}
+.av.lg{width:118px;height:118px;font-size:52px;border-width:5px;box-shadow:0 10px 30px #0006}
+.av.in{width:58px;height:58px;font-size:26px;border-color:#fff;margin-bottom:6px}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.pair{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 0}.amp{font-size:40px;color:var(--acc)}
+.duo{display:inline-flex;align-items:center;position:relative}.duo .dot{position:absolute;bottom:0;inset-inline-end:-2px;border:2px solid var(--bg)}
+.love{background:var(--l);width:44px;min-height:44px;height:44px;border-radius:50%;font-size:22px;padding:0}
+.tally{display:flex;justify-content:center;gap:18px;margin:4px 0 8px;font-size:15px}.tally b{font-family:Lalezar,sans-serif;font-weight:400;font-size:28px;margin-inline-end:4px}.hc{color:var(--h)}.lc{color:var(--l)}
+.upl{display:inline-flex;align-items:center;cursor:pointer;border-radius:18px}
+.album{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.ph{flex:none;width:120px;height:150px;border-radius:18px;overflow:hidden;padding:0;scroll-snap-align:start;background:var(--card)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px dashed #ffffff50;cursor:pointer;font-size:14px}.ph.add span{font-size:40px;line-height:1}
+.lbx{position:fixed;inset:0;background:#000c;z-index:50;display:grid;place-items:center;padding:16px}
+.lbf{margin:0;background:var(--card);border-radius:22px;padding:12px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
+.lbf img{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;display:block;margin-bottom:10px;background:#0003}
+.tile img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}.tile.up{padding:0;overflow:hidden}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--l);color:#fff;font-weight:700;padding:10px 18px;border-radius:99px;z-index:60;box-shadow:0 6px 20px #0006}
+.fh{position:fixed;bottom:-40px;z-index:55;pointer-events:none;animation:rise 2.6s ease-in forwards}
+@keyframes rise{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+.c4{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;background:#1d4f7a;padding:8px;border-radius:18px;max-width:420px;margin:8px auto}
+.c4c{aspect-ratio:1;min-height:0;border-radius:50%;background:var(--bg);padding:0}.c4c.ph{background:var(--h)}.c4c.pl{background:var(--l)}.c4c.win{outline:3px solid var(--acc)}
+.dots{display:grid;max-width:340px;margin:10px auto;align-items:stretch}
+.dd{width:14px;height:14px;border-radius:50%;background:#fff3f6;align-self:center;justify-self:center}
+.de{min-height:0;border-radius:6px;background:#ffffff14;padding:0}.de.hz{height:14px;align-self:center}.de.vt{width:14px;justify-self:center;min-height:52px}
+button.de:not([disabled]):hover{background:#ffffff40}.de.ph{background:var(--h)}.de.pl{background:var(--l)}
+.dbx{display:grid;place-items:center;font-family:Lalezar,sans-serif;font-size:22px;border-radius:6px;margin:3px}.dbx.ph{background:#3d9bff55}.dbx.pl{background:#ff5c9a55}
+.lives{text-align:center;font-size:26px;color:var(--l);letter-spacing:4px}.lives .lost{color:#ffffff25}
+.hword{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0;direction:rtl}
+.hl{width:34px;height:44px;border-bottom:3px solid var(--acc);display:grid;place-items:center;font-family:Lalezar,sans-serif;font-size:28px}.hsp{width:18px}
+.kb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.key{min-height:44px;background:var(--card2);font-size:20px;font-weight:700;border-radius:12px;padding:0}.key.ok{background:#1e6b4b}.key.bad{background:#ffffff10;color:#ffffff50}
+.rbtn{width:100%;min-height:240px;font-family:Lalezar,sans-serif;font-size:40px;background:#a8323a;border-radius:26px;margin-top:6px}.rbtn.go{background:#1fa463}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.pop{animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="ttl">حمود ♥ لولو</h1>
+    <span id="hdr"></span>
+  </header>
+  <div id="warn"></div>
+  <div id="lbx"></div>
+  <main id="app"><div class="card"><p class="sub">عم نحضّر اللعبة…</p></div></main>
+</div>
+
+<script>var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+{
+  let perm2 = function(seed, n) {
+    const k = seed + ":" + n;
+    if (pc[k]) return pc[k];
+    let a = seed >>> 0 || 1;
+    const r = () => {
+      a |= 0;
+      a = a + 1831565813 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    const p = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [p[i], p[j]] = [p[j], p[i]];
+    }
+    return pc[k] = p;
+  }, norm2 = function(s) {
+    const o = JSON.parse(JSON.stringify(s || {}));
+    const d = JSON.parse(JSON.stringify(DEF));
+    const out = __spreadValues(__spreadValues({}, d), o);
+    out.pos = __spreadValues(__spreadValues({}, d.pos), o.pos || {});
+    out.sc = __spreadValues({}, d.sc);
+    for (const k in d.sc) out.sc[k] = __spreadValues(__spreadValues({}, d.sc[k]), (o.sc || {})[k] || {});
+    if (!out.seed) out.seed = Math.floor(Math.random() * 1e9) + 1;
+    return out;
+  }, onWriteErr2 = function(e) {
+    if (e && e.code === "invalid_argument") {
+      readOnly = true;
+      errMsg = "ما قدرنا نحفظ. افتح الرابط الخاص من جديد.";
+    } else errMsg = "صار خطأ بالاتصال، جرّب مرة تانية.";
+    render2();
+  }, flash2 = function(t) {
+    errMsg = t;
+    render2();
+    setTimeout(() => {
+      errMsg = "";
+      render2();
+    }, 2500);
+  }, startGame2 = function(g) {
+    const s = norm2(S);
+    s.game = g;
+    s.r++;
+    s.t0 = Date.now();
+    s.pick = null;
+    s.verdict = null;
+    s.done = null;
+    if (g === "xo" && !s.xo) s.xo = newXO2(s);
+    if (g === "bs") s.bs = newBS2(s);
+    if (g === "c4" && (!s.c4 || s.c4.w)) s.c4 = newC42(s);
+    if (g === "dots" && (!s.dots || s.dots.w)) s.dots = newDots2(s);
+    if (g === "hang" && s.hang && hangState2(s.hang).over) s.hang = null;
+    writeState(s);
+  }, newBS2 = function(s) {
+    return { shots: { h: [], l: [] }, turn: s.pos.bs % 2 === 0 ? "h" : "l", w: null };
+  }, newXO2 = function(s) {
+    return { b: ".........", turn: s.pos.xo % 2 === 0 ? "h" : "l", w: null };
+  }, next2 = function() {
+    const s = norm2(S), g = s.game, a = ans("h"), b = ans("l");
+    if (g === "most") {
+      s.sc.most.p++;
+      if (a && b && a.a === b.a) s.sc.most.a++;
+      s.pos.most++;
+    }
+    if (g === "know") {
+      if (s.verdict === true) s.sc.know[other(subj(s))]++;
+      s.pos.know++;
+    }
+    if (g === "wyr") {
+      if (a && b) {
+        if (a.g === b.a) s.sc.wyr.h++;
+        if (b.g === a.a) s.sc.wyr.l++;
+      }
+      s.pos.wyr++;
+    }
+    if (g === "td") {
+      if (s.done === true) s.sc.td[actor(s)]++;
+      if (s.pick) s.pos[s.pick]++;
+      s.pos.td++;
+    }
+    if (g === "xo") {
+      const w = s.xo && s.xo.w;
+      if (w === "h" || w === "l") s.sc.xo[w]++;
+      s.pos.xo++;
+      s.xo = newXO2(s);
+    }
+    if (g === "draw") {
+      s.sc.draw.p++;
+      if (s.done === true) s.sc.draw.a++;
+      s.pos.draw++;
+    }
+    if (g === "rps") {
+      if (a && b && a.a !== b.a) s.sc.rps[BEATS[a.a] === b.a ? "h" : "l"]++;
+      s.pos.rps++;
+    }
+    if (g === "mem") {
+      const w = memWinner2();
+      if (w) s.sc.mem[w]++;
+      s.pos.mem++;
+    }
+    if (g === "bs") {
+      const w = s.bs && s.bs.w;
+      if (w) s.sc.bs[w]++;
+      s.pos.bs++;
+      s.bs = newBS2(s);
+    }
+    if (g === "court") {
+      s.pos.court = (s.pos.court || 0) + 1;
+    }
+    if (g === "c4") {
+      const w = s.c4 && s.c4.w;
+      if (w === "h" || w === "l") s.sc.c4[w]++;
+      s.pos.c4++;
+      s.c4 = newC42(s);
+    }
+    if (g === "dots") {
+      const w = s.dots && s.dots.w;
+      if (w === "h" || w === "l") s.sc.dots[w]++;
+      s.pos.dots++;
+      s.dots = newDots2(s);
+    }
+    if (g === "hang") {
+      if (s.hang && s.hang.word) {
+        const st = hangState2(s.hang), gu = other(s.hang.by);
+        if (st.won) s.sc.hang[gu]++;
+        else if (st.lost) s.sc.hang[s.hang.by]++;
+      }
+      s.pos.hang++;
+      s.hang = null;
+    }
+    if (g === "react") {
+      const w = reactWinner2();
+      if (w) s.sc.react[w]++;
+      s.pos.react++;
+    }
+    s.r++;
+    s.t0 = Date.now();
+    s.pick = null;
+    s.verdict = null;
+    s.done = null;
+    writeState(s);
+  }, xoWin2 = function(b) {
+    for (const L of LINES) {
+      const [x, y, z] = L;
+      if (b[x] !== "." && b[x] === b[y] && b[y] === b[z]) return { w: b[x], L };
+    }
+    return b.includes(".") ? null : { w: "draw", L: [] };
+  }, xoMove2 = function(i) {
+    const x = S.xo;
+    if (!x || x.w || x.turn !== me || x.b[i] !== ".") return;
+    const b = x.b.slice(0, i) + me + x.b.slice(i + 1);
+    const r = xoWin2(b);
+    patchState({ xo: { b, turn: other(me), w: r ? r.w : null } });
+  }, view2 = function() {
+    if (!S && !live) return `<div class="card"><p class="sub">عم نحضّر اللعبة…</p></div>`;
+    if (!me) return idReady ? chooseMe2() : `<div class="card"><p class="sub">عم نتعرّف عليك…</p></div>`;
+    const s = norm2(S);
+    switch (s.game) {
+      case "most":
+        return vMost2(s);
+      case "know":
+        return vKnow2(s);
+      case "wyr":
+        return vWyr2(s);
+      case "td":
+        return vTd2(s);
+      case "xo":
+        return vXo2(s);
+      case "draw":
+        return vDraw2(s);
+      case "rps":
+        return vRps2(s);
+      case "mem":
+        return vMem2(s);
+      case "bs":
+        return vBs2(s);
+      case "court":
+        return vCourt2(s);
+      case "c4":
+        return vC42(s);
+      case "dots":
+        return vDots2(s);
+      case "hang":
+        return vHang2(s);
+      case "react":
+        return vReact2(s);
+      default:
+        return vHome2(s);
+    }
+  }, chooseMe2 = function() {
+    return `<div class="hero">${heroSvg2()}</div><div class="card pop"><h2 style="text-align:center;font-size:30px">مين إنت؟</h2><p class="sub">كل واحد يختار اسمه على تلفونه، مرة وحدة بس.</p><div class="two"><button class="big h" data-act="me" data-p="h">حمود</button><button class="big l" data-act="me" data-p="l">لولو</button></div></div>`;
+  }, heroSvg2 = function() {
+    return `<svg viewBox="0 0 280 150" role="img" aria-label="قلبين"><path d="M95 135 C30 95 15 60 35 38 C52 20 80 25 95 48 C110 25 138 20 155 38 C175 60 160 95 95 135Z" fill="#3d9bff"/><path d="M185 135 C120 95 105 60 125 38 C142 20 170 25 185 48 C200 25 228 20 245 38 C265 60 250 95 185 135Z" fill="#ff5c9a" opacity=".95"/><text x="95" y="88" text-anchor="middle" font-family="Lalezar" font-size="38" fill="#fff">ح</text><text x="185" y="88" text-anchor="middle" font-family="Lalezar" font-size="38" fill="#fff">ل</text><circle cx="140" cy="20" r="5" fill="#ffc23d"/><circle cx="30" cy="120" r="3" fill="#ffc23d"/><circle cx="262" cy="110" r="4" fill="#ffc23d"/></svg>`;
+  }, scoreLine2 = function(k, s) {
+    const c = s.sc[k];
+    if (k === "most") return `اتفقتو ${c.a} من ${c.p}`;
+    if (k === "draw") return `خمّنتو ${c.a} من ${c.p}`;
+    return `حمود ${c.h} · لولو ${c.l}`;
+  }, vHome2 = function(s) {
+    const tot = (p) => ["xo", "rps", "mem", "bs", "td", "wyr", "know", "c4", "dots", "hang", "react"].reduce((n, k) => n + (+s.sc[k][p] || 0), 0);
+    const hero = avUrl("h") || avUrl("l") ? `<div class="pair">${av("h", "lg")}<span class="amp">♥</span>${av("l", "lg")}</div>` : heroSvg2();
+    return `<div class="hero">${hero}</div>
+  <div class="tally"><span><b class="hc">${tot("h")}</b> فوز لحمود</span><span><b class="lc">${tot("l")}</b> فوز للولو</span></div>
+  <p class="sub" style="margin-top:0">أهلين ${esc(NAMES[me])}! ${online ? `${NAMES[other(me)]} ${gx(other(me), "فاتح", "فاتحة")} هلأ، يلا اختاروا لعبة.` : `اللي بيختار لعبة بتفتح عند التنين سوا.`}</p>
+  ${assets ? `<div class="row" style="margin:0 0 6px"><label class="danger upl">${avUrl(me) ? "غيّر صورتك" : "حط صورتك"}<input type="file" accept="image/*" data-up="av" hidden></label></div>` : ""}
+  <button class="feat" data-act="go" data-g="most"><span class="disp">مين أكتر؟</span><span>165 سؤال، 30 ثانية، وكل واحد يختار: حمود ولا لولو. اتفقتو؟ نقطة. اختلفتو؟ تحدي.</span><span class="score">اتفقتو ${s.sc.most.a} من ${s.sc.most.p}</span></button>
+  <h3 class="sec">ألعاب سوا</h3>
+  <div class="games g2">${GAMES.map((g) => gbtn(g, s)).join("")}</div>
+  <button class="feat court" data-act="go" data-g="court"><span class="disp">المحكمة ⚖</span><span>في خلاف؟ كل واحد يحكي قصته من تلفونه، بالكتابة أو بالصوت، والحكم بيقرر بحياد وبدون لوم.</span></button>
+  <h3 class="sec">أسئلة وتحديات</h3>
+  <div class="games">${QGAMES.map((g) => gbtn(g, s)).join("")}</div>
+  <h3 class="sec">ذكرياتنا</h3>
+  <p class="sub" style="text-align:start;margin-top:-4px">صوركم سوا. ${ALBUM.length >= 8 ? "وصارت كروت سباق الذاكرة من صوركم!" : "حطوا 8 صور أو أكتر وبتصير كروت سباق الذاكرة من صوركم."}</p>
+  <div class="album">${assets ? `<label class="ph add"><span>+</span>ضيف صورة<input type="file" accept="image/*" data-up="album" hidden></label>` : ""}${ALBUM.map((a, i) => `<button class="ph" data-act="lb" data-i="${i}" aria-label="صورة"><img src="${BLOB(a.img)}" alt="" loading="lazy"></button>`).join("")}${!assets && !ALBUM.length ? '<p class="sub">لسا ما في صور.</p>' : ""}</div>
+  <div class="row"><button class="danger" data-act="reset">${confirmReset ? "متأكد؟ اضغط كمان مرة" : "صفّر النتائج"}</button><button class="danger" data-act="swap">مش ${esc(NAMES[me])}؟ بدّل</button></div>`;
+  }, bar2 = function(t, score) {
+    return `<div class="row" style="justify-content:space-between;margin:0 0 10px"><span class="pill">${t}</span><span class="pill">${score}</span></div>`;
+  }, waitLine2 = function(o, did) {
+    return `<div class="status"><span class="pill"><span class="dot ${did ? "on" : ""}"></span>${did ? `${NAMES[o]} ${gx(o, "جاوب", "جاوبت")}` : `${NAMES[o]} ${gx(o, "عم يفكر…", "عم تفكر…")}`}</span></div>`;
+  }, vMost2 = function(s) {
+    const it = pick(MOSTL, 1, s.pos.most, s.seed), a = ans("h"), b = ans("l"), mine = ans(me), o = other(me);
+    const rev = a && b || left() <= 0;
+    let h = bar2(`سؤال ${s.sc.most.p + 1}`, `اتفقتو ${s.sc.most.a}/${s.sc.most.p}`);
+    h += `<div class="card pop"><div class="cat">${esc(it.c)}</div><div class="q">${esc(it.q)}</div>`;
+    if (!rev) {
+      h += `<div class="timer"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="none" stroke="#ffffff22" stroke-width="7"/><circle id="ring" cx="37" cy="37" r="31" fill="none" stroke="#ffc23d" stroke-width="7" stroke-linecap="round" stroke-dasharray="194.8" transform="rotate(-90 37 37)"/><text id="tm" x="37" y="45" text-anchor="middle"></text></svg></div>`;
+      h += mine ? `<p class="sub">${gx(me, "اخترت", "اخترتي")} <b>${NAMES[mine.a] || ""}</b>. ناطرين…</p>` : `<div class="two" style="margin-top:12px"><button class="big h" data-act="most" data-v="h">${av("h", "in")}حمود</button><button class="big l" data-act="most" data-v="l">${av("l", "in")}لولو</button></div>`;
+      h += waitLine2(o, !!ans(o));
+    } else {
+      h += `<div class="ans">${who("h")}<span class="v">${a ? "اختار: " + NAMES[a.a] : "ما لحّق يجاوب"}</span></div><div class="ans">${who("l")}<span class="v">${b ? "اختارت: " + NAMES[b.a] : "ما لحّقت تجاوب"}</span></div>`;
+      const agree = a && b && a.a === b.a;
+      if (agree) h += `<div class="res ok">متفقين! +1 نقطة إلكم ♥</div>`;
+      else {
+        h += `<div class="res no">${a && b ? "مختلفين!" : "خلص الوقت!"}</div><div class="chal"><b>تحدي صغير</b>${esc(pick(CHAL, 2, s.r, s.seed))}</div>`;
+      }
+      if ((s.sc.most.p + 1) % 5 === 0) h += `<div class="chal act"><b>وقت النشاط</b>${esc(pick(ACT, 3, Math.floor(s.sc.most.p / 5), s.seed))}</div>`;
+      h += nextBtn();
+    }
+    return h + `</div>`;
+  }, vKnow2 = function(s) {
+    const sub = subj(s), g = other(sub), q = fmt(pick(KNOW, 4, s.pos.know, s.seed), sub, g), mine = ans(me), o = other(me), A = ans(sub), B = ans(g);
+    let h = bar2(`الدور على ${NAMES[sub]}`, `حمود ${s.sc.know.h} · لولو ${s.sc.know.l}`);
+    h += `<div class="card pop"><div class="q">${esc(q)}</div>`;
+    if (!(A && B)) {
+      if (mine) h += `<p class="sub">انبعت ✓ ناطرين ${NAMES[o]}…</p>`;
+      else h += `<p class="sub">${me === sub ? gx(me, "اكتب الجواب الصح عنك", "اكتبي الجواب الصح عنك") : gx(me, "خمّن", "خمّني") + " شو جواب " + NAMES[sub]}</p><form data-form="know" data-r="${s.r}"><input type="text" id="ans" maxlength="140" autocomplete="off" placeholder="${me === sub ? "جوابي…" : "تخميني…"}"><button class="main" type="submit">ابعت</button></form>`;
+      h += waitLine2(o, !!ans(o));
+    } else {
+      h += `<div class="ans">${who(sub)}<span class="v"></span></div><div class="ans">${who(g)}<span class="v"></span></div>`;
+      if (s.verdict == null) {
+        h += me === sub ? `<p class="sub">${gx(me, "احكم", "احكمي")}: ${NAMES[g]} ${gx(g, "جابها", "جابتها")}؟</p><div class="two"><button class="opt" data-act="verdict" data-v="1">صح ✓</button><button class="opt" data-act="verdict" data-v="0">غلط ✗</button></div>` : `<p class="sub">ناطرين ${NAMES[sub]} ${gx(sub, "يحكم", "تحكم")}…</p>`;
+      } else {
+        h += s.verdict ? `<div class="res ok">${NAMES[g]} ${gx(g, "بيعرفك", "بتعرفك")} منيح! +1 لـ${NAMES[g]}</div>` : `<div class="res no">لا لا! بدها شوية دراسة</div>`;
+        h += nextBtn();
+      }
+    }
+    return h + `</div>`;
+  }, vWyr2 = function(s) {
+    const q = pick(WYR, 5, s.pos.wyr, s.seed), mine = ans(me), o = other(me), a = ans("h"), b = ans("l");
+    if (sel.r !== s.r) sel = { r: s.r, a: null, g: null };
+    let h = bar2(`شو بتختار؟`, `حمود ${s.sc.wyr.h} · لولو ${s.sc.wyr.l}`);
+    h += `<div class="card pop"><div class="q" style="font-size:clamp(24px,6vw,32px)">${esc(q[0])}<br><span style="color:var(--acc)">ولا</span><br>${esc(q[1])}</div>`;
+    if (!(a && b)) {
+      if (mine) h += `<p class="sub">انبعت ✓ ناطرين ${NAMES[o]}…</p>`;
+      else {
+        h += `<p class="sub">إنت شو ${gx(me, "بتختار", "بتختاري")}؟</p><div class="two">${[0, 1].map((i) => `<button class="opt ${sel.a === i ? "sel" : ""}" data-act="wa" data-v="${i}">${esc(q[i])}</button>`).join("")}</div>`;
+        h += `<p class="sub">وشو ${gx(me, "بتتوقع", "بتتوقعي")} ${NAMES[o]} ${gx(o, "يختار", "تختار")}؟</p><div class="two">${[0, 1].map((i) => `<button class="opt ${sel.g === i ? "sel" : ""}" data-act="wg" data-v="${i}">${esc(q[i])}</button>`).join("")}</div>`;
+        h += `<button class="main" data-act="wsend" ${sel.a == null || sel.g == null ? 'disabled style="opacity:.5"' : ""}>ابعت</button>`;
+      }
+      h += waitLine2(o, !!ans(o));
+    } else {
+      const ok = (x, y) => x.g === y.a;
+      h += `<div class="ans">${who("h")}<span class="v">${gx("h", "اختار", "اختارت")}: ${esc(q[a.a])}</span></div><div class="ans">${who("l")}<span class="v">${gx("l", "اختار", "اختارت")}: ${esc(q[b.a])}</span></div>`;
+      h += `<div class="ans"><span class="v">حمود ${ok(a, b) ? "توقّع صح ✓ +1" : "توقّع غلط ✗"}</span></div><div class="ans"><span class="v">لولو ${ok(b, a) ? "توقّعت صح ✓ +1" : "توقّعت غلط ✗"}</span></div>`;
+      h += a.a === b.a ? `<div class="res ok">نفس الاختيار! قلبين بقلب واحد</div>` : `<div class="res no">كل واحد بوادي! احكوا ليش</div>`;
+      h += nextBtn();
+    }
+    return h + `</div>`;
+  }, vTd2 = function(s) {
+    const ac = actor(s), o = other(ac);
+    let h = bar2(`الدور على ${NAMES[ac]}`, `حمود ${s.sc.td.h} · لولو ${s.sc.td.l}`);
+    h += `<div class="card pop">`;
+    if (!s.pick) {
+      h += `<div class="q">صراحة<br><span style="color:var(--acc)">ولا</span><br>جرأة؟</div>`;
+      h += me === ac ? `<div class="two"><button class="big h" data-act="tdp" data-v="t">صراحة</button><button class="big l" data-act="tdp" data-v="d">جرأة</button></div>` : `<p class="sub">${NAMES[ac]} ${gx(ac, "عم يختار…", "عم تختار…")}</p>`;
+    } else {
+      const list = s.pick === "t" ? TRUTH : DARE, txt = fmt(pick(list, s.pick === "t" ? 6 : 7, s.pos[s.pick], s.seed), ac, o);
+      h += `<div class="cat">${s.pick === "t" ? "صراحة" : "جرأة"} · لـ${NAMES[ac]}</div><div class="q" style="font-size:clamp(24px,6.4vw,34px)">${esc(txt)}</div>`;
+      if (s.done == null) {
+        h += me !== ac ? `<p class="sub">لما ${gx(ac, "يخلّص", "تخلّص")}، ${gx(me, "احكم", "احكمي")}:</p><div class="two"><button class="opt" data-act="tdd" data-v="1">${gx(ac, "عملها", "عملتها")} ✓</button><button class="opt" data-act="tdd" data-v="0">${gx(ac, "هرب", "هربت")}</button></div>` : `<p class="sub">يلا! و${NAMES[o]} ${gx(o, "بيحكم", "بتحكم")} إذا ${gx(me, "عملتها", "عملتيها")}.</p>`;
+      } else {
+        h += s.done ? `<div class="res ok">${gx(ac, "بطل", "بطلة")}! +1 لـ${NAMES[ac]}</div>` : `<div class="res no">${gx(ac, "هرب", "هربت")}! المرة الجاية ما في هروب</div>`;
+        h += nextBtn();
+      }
+    }
+    return h + `</div>`;
+  }, vXo2 = function(s) {
+    const x = s.xo || newXO2(s), r = xoWin2(x.b), L = r ? r.L : [];
+    let h = bar2(`إكس أو`, `حمود ${s.sc.xo.h} · لولو ${s.sc.xo.l}`);
+    h += `<div class="card pop">`;
+    h += x.w ? `<div class="res ${x.w === "draw" ? "no" : "ok"}">${x.w === "draw" ? "تعادل!" : `${NAMES[x.w]} ${gx(x.w, "ربح", "ربحت")}!`}</div>` : `<p class="sub">${x.turn === me ? "دورك" : "دور " + NAMES[x.turn]} · حمود <b style="color:var(--h)">X</b> ولولو <b style="color:var(--l)">O</b></p>`;
+    h += `<div class="board">${[...x.b].map((c, i) => `<button class="cell ${c === "h" ? "xh" : c === "l" ? "xl" : ""} ${L.includes(i) ? "win" : ""}" data-act="xo" data-i="${i}" aria-label="خانة ${i + 1}">${c === "h" ? "X" : c === "l" ? "O" : ""}</button>`).join("")}</div>`;
+    if (x.w) h += `<button class="main" data-act="next" data-r="${s.r}">جولة جديدة</button>`;
+    return h + `</div>`;
+  }, vDraw2 = function(s) {
+    const dr = drawer(s), word = pick(WORDS, 8, s.pos.draw, s.seed), over = s.done === true || dleft() <= 0;
+    let h = bar2(`${NAMES[dr]} ${gx(dr, "بيرسم", "بترسم")}`, `خمّنتو ${s.sc.draw.a}/${s.sc.draw.p}`) + `<div class="card pop">`;
+    if (over) h += (s.done === true ? `<div class="res ok">${gx(other(dr), "خمّنها", "خمّنتها")} ${NAMES[other(dr)]}! +1 إلكم</div>` : `<div class="res no">خلص الوقت!</div>`) + `<p class="sub">الكلمة كانت: <b class="word">${esc(word)}</b></p>`;
+    else if (me === dr) h += `<p class="sub">${gx(me, "ارسم", "ارسمي")}: <b class="word">${esc(word)}</b> (بلا حروف!)</p>`;
+    else h += `<p class="sub">${gx(me, "خمّن", "خمّني")} شو عم ${gx(dr, "يرسم", "ترسم")} ${NAMES[dr]}</p>`;
+    if (!over) h += `<div class="row" style="margin:0 0 8px"><span class="pill">⏱ <span id="dtm"></span></span></div>`;
+    h += `<canvas id="cv" class="cv" width="640" height="640" aria-label="لوحة الرسم"></canvas>`;
+    if (!over && me === dr) h += `<div class="row">${COLORS.map((c) => `<button class="sw ${penC === c ? "on" : ""}" style="background:${c}" data-act="col" data-v="${c}" aria-label="لون"></button>`).join("")}<button class="sw eras ${penC === "#fff8f0" ? "on" : ""}" data-act="col" data-v="#fff8f0" aria-label="ممحاية">⌫</button><button class="danger" data-act="undo">تراجع</button><button class="danger" data-act="clear">امسح</button></div>`;
+    if (!over && me !== dr) h += `<form data-form="guess" data-r="${s.r}" class="gform"><input type="text" id="ans" maxlength="40" autocomplete="off" placeholder="شو هي؟"><button class="main" type="submit" style="margin:0;width:auto;padding:0 20px">خمّن</button></form>`;
+    h += `<div id="gl" class="status"></div>`;
+    if (over) h += nextBtn();
+    return h + `</div>`;
+  }, strokesFor2 = function() {
+    if (!S) return [];
+    const s = norm2(S), theirs = D && D.r === s.r && Array.isArray(D.s) ? D.s : [];
+    if (me === drawer(s)) {
+      if (myR !== s.r) {
+        myStrokes = theirs.slice();
+        myR = s.r;
+      }
+      return curStroke ? myStrokes.concat([curStroke]) : myStrokes;
+    }
+    return theirs;
+  }, paint2 = function() {
+    const c = $("cv");
+    if (!c) return;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff8f0";
+    x.fillRect(0, 0, 640, 640);
+    x.lineCap = "round";
+    x.lineJoin = "round";
+    for (const st of strokesFor2()) {
+      if (!st || !Array.isArray(st.p) || st.p.length < 2) continue;
+      const p = st.p;
+      x.strokeStyle = /^#[0-9a-f]{6}$/i.test(st.c) ? st.c : "#2b0a17";
+      x.lineWidth = (+st.w || 3) * 2;
+      x.beginPath();
+      x.moveTo(p[0] * 2, p[1] * 2);
+      if (p.length === 2) x.lineTo(p[0] * 2 + 0.5, p[1] * 2);
+      for (let i = 2; i < p.length; i += 2) x.lineTo(p[i] * 2, p[i + 1] * 2);
+      x.stroke();
+    }
+  }, bindCanvas2 = function() {
+    const c = $("cv");
+    if (!c || c._b) return;
+    c._b = 1;
+    const pt = (e) => {
+      const r = c.getBoundingClientRect();
+      return [Math.round((e.clientX - r.left) / r.width * 320), Math.round((e.clientY - r.top) / r.height * 320)];
+    };
+    const can = () => S && S.game === "draw" && me === drawer(norm2(S)) && !(S.done === true || dleft() <= 0);
+    c.addEventListener("pointerdown", (e) => {
+      if (!can()) return;
+      e.preventDefault();
+      try {
+        c.setPointerCapture(e.pointerId);
+      } catch (x2) {
+      }
+      const [x, y] = pt(e);
+      curStroke = { c: penC, w: penC === "#fff8f0" ? 12 : 3, p: [x, y] };
+      paint2();
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (!curStroke) return;
+      const [x, y] = pt(e), p = curStroke.p;
+      if (Math.abs(x - p[p.length - 2]) + Math.abs(y - p[p.length - 1]) < 2) return;
+      p.push(x, y);
+      paint2();
+    });
+    const end = () => {
+      if (!curStroke) return;
+      myStrokes.push(curStroke);
+      curStroke = null;
+      saveStrokes();
+    };
+    c.addEventListener("pointerup", end);
+    c.addEventListener("pointercancel", end);
+  }, vRps2 = function(s) {
+    const a = ans("h"), b = ans("l"), mine = ans(me), o = other(me);
+    let h = bar2(`حجر ورقة مقص`, `حمود ${s.sc.rps.h} · لولو ${s.sc.rps.l}`) + `<div class="card pop">`;
+    if (!(a && b)) {
+      h += `<div class="q">${gx(me, "اختار", "اختاري")} بالسر</div>`;
+      h += mine && RPS[mine.a] ? `<p class="sub">${gx(me, "اخترت", "اخترتي")} ${RPS[mine.a].n}. ناطرين ${NAMES[o]}…</p>` : `<div class="three">${Object.entries(RPS).map(([k, v]) => `<button class="opt rps" data-act="rps" data-v="${k}"><span class="emo">${v.i}</span>${v.n}</button>`).join("")}</div>`;
+      h += waitLine2(o, !!ans(o));
+    } else {
+      const ia = RPS[a.a], ib = RPS[b.a];
+      h += `<div class="two"><div class="ans col">${who("h")}<span class="emo">${ia ? ia.i : "?"}</span></div><div class="ans col">${who("l")}<span class="emo">${ib ? ib.i : "?"}</span></div></div>`;
+      const w = !ia || !ib || a.a === b.a ? null : BEATS[a.a] === b.a ? "h" : "l";
+      h += w ? `<div class="res ok">${NAMES[w]} ${gx(w, "ربح", "ربحت")}!</div>` : `<div class="res no">تعادل! كمان مرة</div>`;
+      h += nextBtn();
+    }
+    return h + `</div>`;
+  }, memBoard2 = function(s) {
+    const pool = memPool() || MEMSYM, order = perm2(s.seed + 9 + s.pos.mem * 7, 16), syms = perm2(s.seed + 10 + s.pos.mem * 7, pool.length).slice(0, 8).map((i) => pool[i]);
+    return order.map((k) => syms[k >> 1]);
+  }, memWinner2 = function() {
+    const f = (p) => {
+      const x = ans(p);
+      return x && x.found >= 8 && x.time > 0 ? x.time : null;
+    };
+    const a = f("h"), b = f("l");
+    if (a != null && b != null) return a <= b ? "h" : "l";
+    return a != null ? "h" : b != null ? "l" : null;
+  }, vMem2 = function(s) {
+    if (memo.r !== s.r) memo = { r: s.r, open: [], got: [], lock: false };
+    const board = memBoard2(s), o = other(me), fin = (x) => x && x.found >= 8 && x.time > 0, mine = ans(me), th = ans(o);
+    let h = bar2(`سباق الذاكرة`, `حمود ${s.sc.mem.h} · لولو ${s.sc.mem.l}`) + `<div class="card pop">`;
+    h += ["h", "l"].map((p) => {
+      const x = ans(p), n = x ? Math.min(8, +x.found || 0) : 0;
+      return `<div class="prog"><span class="who ${p}">${NAMES[p]}</span><span class="track"><span class="${p}" style="width:${n / 8 * 100}%"></span></span><span>${n}/8</span></div>`;
+    }).join("");
+    if (fin(mine) && fin(th)) {
+      const w = memWinner2();
+      h += `<div class="res ok">${NAMES[w]} ${gx(w, "ربح", "ربحت")}!</div><p class="sub">حمود: ${esc(ans("h").time)} ثانية · لولو: ${esc(ans("l").time)} ثانية</p>` + nextBtn();
+    } else if (fin(mine)) {
+      h += `<div class="res ok">${gx(me, "خلّصت", "خلّصتي")} بـ${esc(mine.time)} ثانية!</div><p class="sub">ناطرين ${NAMES[o]}…</p><button class="danger" style="display:block;margin:8px auto" data-act="next" data-r="${s.r}">ما بدنا ننطر، التالي</button>`;
+    } else {
+      h += `<p class="sub">لاقي الأزواج بأسرع وقت. نفس الكروت عند ${NAMES[o]}!</p><div class="mem">${board.map((sym, i) => {
+        const up = memo.open.includes(i) || memo.got.includes(i);
+        return `<button class="tile ${up ? "up" : ""} ${memo.got.includes(i) ? "got" : ""}" data-act="mt" data-i="${i}" aria-label="كرت">${up ? memFace(sym) : ""}</button>`;
+      }).join("")}</div>`;
+    }
+    return h + `</div>`;
+  }, memTap2 = function(i) {
+    if (!S || memo.r !== S.r || memo.lock || memo.got.includes(i) || memo.open.includes(i)) return;
+    const board = memBoard2(norm2(S));
+    memo.open.push(i);
+    if (memo.open.length === 2) {
+      const [x, y] = memo.open;
+      if (board[x] === board[y]) {
+        memo.got.push(x, y);
+        memo.open = [];
+        const n = memo.got.length / 2;
+        submit({ found: n, time: n >= 8 ? Math.round((Date.now() - S.t0) / 100) / 10 : 0 });
+      } else {
+        memo.lock = true;
+        setTimeout(() => {
+          memo.open = [];
+          memo.lock = false;
+          render2();
+        }, 650);
+      }
+    }
+    render2();
+  }, randShips2 = function() {
+    const occ = /* @__PURE__ */ new Set(), ships = [];
+    for (const len of SHIPS) {
+      for (let t = 0; t < 300; t++) {
+        const hz = Math.random() < 0.5, r = Math.floor(Math.random() * (hz ? BSN : BSN - len + 1)), c = Math.floor(Math.random() * (hz ? BSN - len + 1 : BSN));
+        const cells = [...Array(len)].map((_, k) => hz ? r * BSN + c + k : (r + k) * BSN + c);
+        if (cells.some((x) => occ.has(x))) continue;
+        cells.forEach((x) => occ.add(x));
+        ships.push(cells);
+        break;
+      }
+    }
+    return ships;
+  }, vBs2 = function(s) {
+    if (bsl.r !== s.r) bsl = { r: s.r, ships: randShips2() };
+    const o = other(me), mr = shipsOf(me), or = shipsOf(o), bs = s.bs || newBS2(s);
+    let h = bar2(`معركة السفن`, `حمود ${s.sc.bs.h} · لولو ${s.sc.bs.l}`) + `<div class="card pop">`;
+    if (!(mr && or)) {
+      const cells = (mr || bsl.ships).flat();
+      h += `<p class="sub">${mr ? "سفنك جاهزة ✓" : gx(me, "رتّب سفنك وبعدين اضغط جاهز", "رتّبي سفنك وبعدين اضغطي جاهز")}</p>` + bgrid((i) => `<span class="bc ${cells.includes(i) ? "ship" : ""}"></span>`);
+      if (!mr) h += `<div class="two" style="margin-top:12px"><button class="opt" data-act="bsre">رتّب من جديد</button><button class="opt sel" data-act="bsgo">جاهز</button></div>`;
+      h += `<div class="status"><span class="pill"><span class="dot ${or ? "on" : ""}"></span>${NAMES[o]} ${or ? gx(o, "جاهز", "جاهزة") : gx(o, "عم يرتّب…", "عم ترتّب…")}</span></div>`;
+    } else {
+      const my = mr.flat(), opp = or.flat(), ms = bs.shots && bs.shots[me] || [], ts = bs.shots && bs.shots[o] || [];
+      h += bs.w ? `<div class="res ${bs.w === me ? "ok" : "no"}">${NAMES[bs.w]} ${gx(bs.w, "غرّق", "غرّقت")} كل السفن!</div>` : `<p class="sub"><b>${bs.turn === me ? "دورك! اضرب ببحر " + NAMES[o] : "دور " + NAMES[o] + "…"}</b><br>الإصابة بتعطيك ضربة كمان.</p>`;
+      h += `<div class="cat">بحر ${NAMES[o]}</div>` + bgrid((i) => {
+        const sh = ms.includes(i), hit = sh && opp.includes(i);
+        return `<button class="bc ${sh ? hit ? "hit" : "miss" : ""} ${bs.w && opp.includes(i) && !sh ? "ship ghost2" : ""}" data-act="shoot" data-i="${i}" ${sh || bs.w || bs.turn !== me ? "disabled" : ""} aria-label="خانة">${sh ? hit ? "✹" : "•" : ""}</button>`;
+      });
+      h += `<div class="cat" style="margin-top:12px">بحرك</div>` + bgrid((i) => {
+        const sh = ts.includes(i), sp = my.includes(i);
+        return `<span class="bc ${sp ? "ship" : ""} ${sh ? sp ? "hit" : "miss" : ""}">${sh ? sp ? "✹" : "•" : ""}</span>`;
+      });
+      if (bs.w) h += `<button class="main" data-act="next" data-r="${s.r}">جولة جديدة</button>`;
+    }
+    return h + `</div>`;
+  }, shoot2 = function(i) {
+    const bs = S && S.bs;
+    if (!bs || bs.w || bs.turn !== me) return;
+    const o = other(me), opp = shipsOf(o);
+    if (!opp) return;
+    const mine = bs.shots && bs.shots[me] || [];
+    if (mine.includes(i)) return;
+    const ns = [...mine, i], cells = opp.flat(), hit = cells.includes(i), win = cells.every((c) => ns.includes(c));
+    patchState({ bs: { shots: { [me]: ns }, turn: hit && !win ? me : o, w: win ? me : null } });
+  }, newC42 = function(s) {
+    return { b: ".".repeat(C4W * C4H), turn: s.pos.c4 % 2 === 0 ? "h" : "l", w: null, L: [] };
+  }, c4Win2 = function(b) {
+    for (let r = 0; r < C4H; r++) for (let c = 0; c < C4W; c++) {
+      const v = b[r * C4W + c];
+      if (v === ".") continue;
+      for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+        const L = [];
+        for (let k = 0; k < 4; k++) {
+          const rr = r + dr * k, cc = c + dc * k;
+          if (rr < 0 || rr >= C4H || cc < 0 || cc >= C4W || b[rr * C4W + cc] !== v) break;
+          L.push(rr * C4W + cc);
+        }
+        if (L.length === 4) return { w: v, L };
+      }
+    }
+    return b.includes(".") ? null : { w: "draw", L: [] };
+  }, vC42 = function(s) {
+    const x = s.c4 || newC42(s), L = x.L || [];
+    let h = bar2(`أربعة بخط`, `حمود ${s.sc.c4.h} · لولو ${s.sc.c4.l}`) + `<div class="card pop">`;
+    h += x.w ? `<div class="res ${x.w === "draw" ? "no" : "ok"}">${x.w === "draw" ? "تعادل!" : `${NAMES[x.w]} ${gx(x.w, "ربح", "ربحت")}!`}</div>` : `<p class="sub">${x.turn === me ? "<b>دورك</b>، اضغط على عمود" : "دور " + NAMES[x.turn] + "…"} · <b style="color:var(--h)">●</b> حمود و<b style="color:var(--l)">●</b> لولو</p>`;
+    h += `<div class="c4" dir="ltr">${[...x.b].map((v, i) => `<button class="c4c ${v === "h" ? "ph" : v === "l" ? "pl" : ""} ${L.includes(i) ? "win" : ""}" data-act="c4" data-c="${i % C4W}" aria-label="عمود ${i % C4W + 1}" ${x.w || x.turn !== me ? "disabled" : ""}></button>`).join("")}</div>`;
+    if (x.w) h += `<button class="main" data-act="next" data-r="${s.r}">جولة جديدة</button>`;
+    return h + `</div>`;
+  }, c4Move2 = function(c) {
+    const x = S && S.c4;
+    if (!x || x.w || x.turn !== me) return;
+    let i = -1;
+    for (let r2 = C4H - 1; r2 >= 0; r2--) if (x.b[r2 * C4W + c] === ".") {
+      i = r2 * C4W + c;
+      break;
+    }
+    if (i < 0) return;
+    const b = x.b.slice(0, i) + me + x.b.slice(i + 1), r = c4Win2(b);
+    patchState({ c4: { b, turn: other(me), w: r ? r.w : null, L: r ? r.L : [] } });
+  }, newDots2 = function(s) {
+    return { e: ".".repeat(2 * DN * (DN + 1)), bx: ".".repeat(DN * DN), turn: s.pos.dots % 2 === 0 ? "h" : "l", w: null };
+  }, vDots2 = function(s) {
+    const x = s.dots || newDots2(s), N = 2 * DN + 1, cnt = (p) => [...x.bx].filter((v) => v === p).length;
+    let h = bar2(`النقاط والمربعات`, `حمود ${s.sc.dots.h} · لولو ${s.sc.dots.l}`) + `<div class="card pop">`;
+    h += `<div class="prog" style="justify-content:center;gap:16px"><span class="who h">حمود ${cnt("h")}</span><span class="who l">لولو ${cnt("l")}</span></div>`;
+    h += x.w ? `<div class="res ${x.w === "draw" ? "no" : "ok"}">${x.w === "draw" ? "تعادل!" : `${NAMES[x.w]} ${gx(x.w, "ربح", "ربحت")}!`}</div>` : `<p class="sub">${x.turn === me ? "<b>دورك</b>: ارسم خط. إذا سكّرت مربع بتلعب كمان مرة" : "دور " + NAMES[x.turn] + "…"}</p>`;
+    let g = "";
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (r % 2 === 0 && c % 2 === 0) g += `<span class="dd"></span>`;
+      else if (r % 2 === 0 || c % 2 === 0) {
+        const id = r % 2 === 0 ? r / 2 * DN + (c - 1) / 2 : DN * (DN + 1) + (r - 1) / 2 * (DN + 1) + c / 2, v = x.e[id];
+        g += `<button class="de ${r % 2 === 0 ? "hz" : "vt"} ${v === "h" ? "ph" : v === "l" ? "pl" : ""}" data-act="dot" data-i="${id}" aria-label="خط" ${v !== "." || x.w || x.turn !== me ? "disabled" : ""}></button>`;
+      } else {
+        const v = x.bx[(r - 1) / 2 * DN + (c - 1) / 2];
+        g += `<span class="dbx ${v === "h" ? "ph" : v === "l" ? "pl" : ""}">${v === "h" ? "ح" : v === "l" ? "ل" : ""}</span>`;
+      }
+    }
+    h += `<div class="dots" dir="ltr" style="grid-template-columns:repeat(${DN},14px 1fr) 14px">${g}</div>`;
+    if (x.w) h += `<button class="main" data-act="next" data-r="${s.r}">جولة جديدة</button>`;
+    return h + `</div>`;
+  }, dotMove2 = function(id) {
+    const x = S && S.dots;
+    if (!x || x.w || x.turn !== me || x.e[id] !== ".") return;
+    const e = x.e.slice(0, id) + me + x.e.slice(id + 1);
+    let bx = x.bx, got = false;
+    for (let i = 0; i < DN; i++) for (let j = 0; j < DN; j++) {
+      const k = i * DN + j;
+      if (bx[k] === "." && boxEdges(i, j).every((q) => e[q] !== ".")) {
+        bx = bx.slice(0, k) + me + bx.slice(k + 1);
+        got = true;
+      }
+    }
+    let w = null;
+    if (!bx.includes(".")) {
+      const a = [...bx].filter((v) => v === "h").length, b = bx.length - a;
+      w = a > b ? "h" : b > a ? "l" : "draw";
+    }
+    patchState({ dots: { e, bx, turn: got ? me : other(me), w } });
+  }, hangState2 = function(x) {
+    const w = hNorm(x && x.word), need = [...new Set([...w].filter((c) => c !== " "))], g = [...String(x && x.g || "")];
+    const wrong = g.filter((c) => !need.includes(c)).length, won = need.length > 0 && need.every((c) => g.includes(c)), lost = wrong >= 7;
+    return { w, need, g, wrong, won, lost, over: won || lost };
+  }, vHang2 = function(s) {
+    const x = s.hang, setter = x && x.by ? x.by : hangSetter(s), gu = other(setter);
+    let h = bar2(`المشنقة`, `حمود ${s.sc.hang.h} · لولو ${s.sc.hang.l}`) + `<div class="card pop">`;
+    if (!x || !x.word) {
+      if (me === setter) h += `<p class="sub">${gx(me, "خبّي", "خبّي")} كلمة لـ${NAMES[gu]} ${gx(gu, "يخمّنها", "تخمّنها")}</p><form data-form="hang" data-r="${s.r}"><input type="text" id="ans" maxlength="20" autocomplete="off" placeholder="الكلمة السرية…"><div class="two" style="margin-top:8px"><button type="button" class="opt" data-act="hangrand">اقترح كلمة</button><button class="main" type="submit" style="margin:0">خبّيها</button></div></form>`;
+      else h += `<p class="sub">${NAMES[setter]} ${gx(setter, "عم يخبّي", "عم تخبّي")} كلمة…</p>`;
+      return h + `</div>`;
+    }
+    const st = hangState2(x), show = [...st.w].map((c) => c === " " ? '<span class="hsp"></span>' : `<span class="hl">${st.g.includes(c) || st.over ? esc(c) : ""}</span>`).join("");
+    h += `<div class="lives">${"♥".repeat(7 - Math.min(7, st.wrong))}<span class="lost">${"♥".repeat(Math.min(7, st.wrong))}</span></div>`;
+    h += `<div class="hword">${show}</div>`;
+    if (st.over) {
+      h += st.won ? `<div class="res ok">${NAMES[gu]} ${gx(gu, "عرفها", "عرفتها")}! +1</div>` : `<div class="res no">خلصت القلوب! +1 لـ${NAMES[setter]}</div>`;
+      h += nextBtn();
+    } else if (me === gu) h += `<div class="kb">${LETTERS.map((c) => `<button class="key ${st.g.includes(c) ? st.need.includes(c) ? "ok" : "bad" : ""}" data-act="hl" data-v="${c}" ${st.g.includes(c) ? "disabled" : ""}>${c}</button>`).join("")}</div>`;
+    else h += `<p class="sub">${NAMES[gu]} ${gx(gu, "عم يخمّن", "عم تخمّن")}… الكلمة: <b>${esc(st.w)}</b></p>`;
+    return h + `</div>`;
+  }, goAt2 = function(s) {
+    if (rx.r !== s.r) rx = { r: s.r, seen: Date.now() };
+    const k = perm2(s.seed + 11 + s.pos.react, 50)[0];
+    return rx.seen + 1500 + k * 80;
+  }, reactWinner2 = function() {
+    const a = ans("h"), b = ans("l"), v = (x) => x && typeof x.a === "number" ? x.a : null, A = v(a), B = v(b);
+    if (A == null || B == null) return A != null && A >= 0 ? "h" : B != null && B >= 0 ? "l" : null;
+    if (A < 0 && B < 0) return null;
+    if (A < 0) return "l";
+    if (B < 0) return "h";
+    return A <= B ? "h" : "l";
+  }, vReact2 = function(s) {
+    const a = ans("h"), b = ans("l"), mine = ans(me), o = other(me), go = Date.now() >= goAt2(s);
+    let h = bar2(`سباق السرعة`, `حمود ${s.sc.react.h} · لولو ${s.sc.react.l}`) + `<div class="card pop">`;
+    const f = (x) => x ? x.a < 0 ? "ضغط بكير!" : `${x.a} ms` : "…";
+    if (a && b) {
+      const w = reactWinner2();
+      h += `<div class="ans">${who("h")}<span class="v">${f(a)}</span></div><div class="ans">${who("l")}<span class="v">${f(b)}</span></div>` + (w ? `<div class="res ok">${NAMES[w]} ${gx(w, "أسرع", "أسرع")}!</div>` : `<div class="res no">التنين ضغطو بكير!</div>`) + nextBtn();
+    } else if (mine) h += `<div class="res ${mine.a < 0 ? "no" : "ok"}">${mine.a < 0 ? gx(me, "ضغطت بكير!", "ضغطتي بكير!") : "وقتك: " + mine.a + " ms"}</div><p class="sub">ناطرين ${NAMES[o]}…</p>`;
+    else h += `<button class="rbtn ${go ? "go" : ""}" data-act="react">${go ? "اضغط هلأ!" : "استنى الأخضر…"}</button><p class="sub">إذا ضغطت قبل الأخضر بتخسر الجولة.</p>`;
+    return h + `</div>`;
+  }, vCourt2 = function(s) {
+    const o = other(me), mine = story(me), th = story(o), v = verdictDoc();
+    let h = bar2(`المحكمة`, `قضية رقم ${(s.pos.court || 0) + 1}`) + `<div class="card pop">`;
+    if (!(v && v.v)) {
+      h += `<p class="sub" style="text-align:start">كل واحد يحكي قصته من تلفونه بدون ما يشوف قصة التاني. احكوا شو صار، وشو حسّيتو، وشو بدكم. القصص بتبيّن بس مع الحكم.</p>`;
+      if (!mine) h += `<form data-form="court" data-r="${s.r}"><textarea id="ans" rows="6" maxlength="3000" placeholder="${gx(me, "احكي قصتك…", "احكي قصتك…")}"></textarea><p id="part" class="sub"></p><div class="row">${dict ? `<button type="button" class="opt" id="mic" data-act="mic">${micState === "listening" ? "وقّف التسجيل ■" : "احكي بالصوت 🎙"}</button>` : ""}<button class="main" type="submit" style="margin:0">ابعت قصتي</button></div></form>`;
+      else h += `<div class="res ok">قصتك وصلت للمحكمة ✓</div>`;
+      h += `<div class="status"><span class="pill"><span class="dot ${th ? "on" : ""}"></span>${NAMES[o]} ${th ? gx(o, "بعت قصته", "بعتت قصتها") : gx(o, "لسا عم يكتب…", "لسا عم تكتب…")}</span></div>`;
+      if (mine && th) {
+        if (v && v.pending && Date.now() - (v.ts || 0) < 15e4) h += `<p class="sub"><b>الحكم عم يدرس القضية…</b></p>`;
+        else if (window.JUDGE_AWAY) h += `<p class="sub">القصتين وصلوا. الحكم بيشتغل من موقعنا الأول: افتحه واكبس هناك «يلا يا حكم»، والحكم بيطلع عند التنين.</p><a class="main" style="display:grid;place-items:center;text-decoration:none;border-radius:18px" href="${JUDGE_AWAY}">روح عالحكم ⚖</a>`;
+        else if (sample) h += `${v && v.error ? `<p class="sub">ما زبط الحكم هالمرة، جرّبوا كمان مرة.</p>` : ""}<button class="main" data-act="judge">يلا يا حكم، احكم ⚖</button>`;
+        else h += `<div class="ans">${who("h")}<span class="v" id="sth"></span></div><div class="ans">${who("l")}<span class="v" id="stl"></span></div><div class="chal"><b>قواعد الحكم العادل</b><ol style="margin:4px 0 0;padding-inline-start:20px"><li>كل واحد يقرأ قصة التاني للآخر بدون ما يقاطع.</li><li>كل واحد يكمّل: "فهمت إنك زعلت لأنه…"</li><li>كل واحد يعترف بشي واحد كان ممكن يعمله أحسن.</li><li>اتفقوا على خطوة صغيرة لهالأسبوع.</li></ol></div><button class="main" data-act="next" data-r="${s.r}">قضية جديدة</button>`;
+      }
+    } else {
+      h += `<div id="vd" class="vd"></div>`;
+      if (tts) h += `<button class="opt" style="width:100%;margin-top:10px" data-act="speak">اسمع الحكم 🔊</button>`;
+      h += `<details class="stories"><summary>القصتين</summary><div class="ans">${who("h")}<span class="v" id="sth"></span></div><div class="ans">${who("l")}<span class="v" id="stl"></span></div></details>`;
+      h += `<button class="main" data-act="next" data-r="${s.r}">قضية جديدة</button>`;
+    }
+    return h + `</div>`;
+  }, fillVerdict2 = function() {
+    const box = $("vd"), v = verdictDoc();
+    if (!box || !v || !v.v || box._r === v.ts) return;
+    box._r = v.ts;
+    box.textContent = "";
+    const V = v.v, add = (tag, txt, cls) => {
+      if (!txt) return;
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      e.textContent = txt;
+      box.appendChild(e);
+      return e;
+    };
+    add("h2", "حكم المحكمة", "vh");
+    add("p", vtext(V.summary), "vs");
+    for (const p of ["h", "l"]) {
+      const x = V[p] || {};
+      const d = document.createElement("div");
+      d.className = "side " + p;
+      box.appendChild(d);
+      const t = document.createElement("b");
+      t.textContent = NAMES[p];
+      d.appendChild(t);
+      for (const [k, lab] of [["feel", "شو " + gx(p, "حاسس", "حاسّة")], ["fair", "وين " + gx(p, "معه", "معها") + " حق"], ["could", "شو ممكن " + gx(p, "يحسّن", "تحسّن")]]) {
+        if (!vtext(x[k])) continue;
+        const q = document.createElement("p");
+        const l = document.createElement("span");
+        l.className = "lab";
+        l.textContent = lab + ": ";
+        q.appendChild(l);
+        q.appendChild(document.createTextNode(vtext(x[k])));
+        d.appendChild(q);
+      }
+    }
+    add("div", vtext(V.verdict), "chal verd");
+    if (Array.isArray(V.steps) && V.steps.length) {
+      add("b", "الحل:", "lab2");
+      const ol = document.createElement("ol");
+      V.steps.slice(0, 5).forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = vtext(s);
+        ol.appendChild(li);
+      });
+      box.appendChild(ol);
+    }
+    add("p", vtext(V.line), "line");
+  }, verdictSpeech2 = function() {
+    const V = (verdictDoc() || {}).v || {};
+    return [V.summary, V.verdict, ...Array.isArray(V.steps) ? V.steps : [], V.line].map(vtext).filter(Boolean).join(". ").slice(0, 1990);
+  }, micClick2 = function() {
+    if (!dict) return;
+    if (micState === "listening") {
+      dict.stop().catch(() => {
+      });
+      return;
+    }
+    dict.start().catch((e) => {
+      if (e && e.code === "not_granted") {
+        dict = null;
+        render2();
+      }
+    });
+  }, dyn2 = function() {
+    if (!S) return;
+    const g = S.game;
+    if (g === "know") {
+      const s = norm2(S), sub = subj(s), A = ans(sub), B = ans(other(sub));
+      const v = app.querySelectorAll(".ans .v");
+      if (A && B && v.length >= 2) {
+        v[0].textContent = A.a;
+        v[1].textContent = B.a;
+      }
+    }
+    if (g === "draw") {
+      paint2();
+      bindCanvas2();
+      const gl = $("gl");
+      if (gl) {
+        const x = ans(other(drawer(norm2(S))));
+        const gs = x && Array.isArray(x.gs) ? x.gs : [];
+        const key = JSON.stringify(gs);
+        if (gl._k !== key) {
+          gl._k = key;
+          gl.textContent = "";
+          gs.forEach((t) => {
+            const p = document.createElement("span");
+            p.className = "pill";
+            p.textContent = String(t);
+            gl.appendChild(p);
+          });
+        }
+      }
+    }
+    if (g === "court") {
+      fillVerdict2();
+      const a = $("sth"), b = $("stl");
+      if (a) a.textContent = story("h") || "";
+      if (b) b.textContent = story("l") || "";
+    }
+  }, renderLb2 = function() {
+    const el = $("lbx"), a = ALBUM[lb];
+    const h = a ? `<div class="lbx" data-act="lbclose"><figure class="lbf"><img src="${BLOB(a.img)}" alt=""><input type="text" id="cap" maxlength="200" placeholder="اكتب شي عن هالصورة…" value="${esc(a.cap || "")}"><div class="row"><button class="opt" data-act="capsave">احفظ الكلام</button><button class="danger" data-act="lbdel">${delArm ? "متأكد؟ اضغط كمان مرة" : "امسح الصورة"}</button><button class="danger" data-act="lbclose">سكّر</button></div><p class="small">${NAMES[a.by] ? gx(a.by, "حطها", "حطتها") + " " + NAMES[a.by] : ""}</p></figure></div>` : "";
+    if (h !== lastLb) {
+      el.innerHTML = h;
+      lastLb = h;
+    }
+  }, hearts2 = function(from) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = from === me ? "انبعت ♥" : `${NAMES[from]} ${gx(from, "بعتلك", "بعتتلك")} قلب ♥`;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+    if (from === me) return;
+    try {
+      navigator.vibrate && navigator.vibrate([80, 60, 80]);
+    } catch (x) {
+    }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let i = 0; i < 14; i++) {
+      const h = document.createElement("span");
+      h.className = "fh";
+      h.textContent = "♥";
+      h.style.left = 5 + Math.random() * 90 + "%";
+      h.style.animationDelay = Math.random() * 0.6 + "s";
+      h.style.fontSize = 22 + Math.random() * 30 + "px";
+      h.style.color = Math.random() < 0.5 ? "#ff5c9a" : "#ffc23d";
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 3200);
+    }
+  }, render2 = function() {
+    var _a, _b;
+    warn.innerHTML = errMsg ? `<div class="note">${esc(errMsg)}</div>` : "";
+    const hh = me ? `${S && S.game && S.game !== "home" ? `<button class="ghost" data-act="go" data-g="home">القائمة</button>` : `<a class="ghost back" href="../">كل الألعاب</a>`}${room ? `<button class="love" data-act="love" aria-label="ابعت قلب">♥</button>` : ""}<span class="duo">${av("h", "sm")}${av("l", "sm")}<span class="dot ${online ? "on" : ""}" title="${online ? "التاني فاتح" : "التاني مش فاتح"}"></span></span>` : "";
+    if (hh !== lastHdr) {
+      hdr.innerHTML = hh;
+      lastHdr = hh;
+    }
+    renderLb2();
+    const html = view2();
+    if (html !== lastHtml) {
+      const inp = $("ans"), keep = inp ? { v: inp.value, f: document.activeElement === inp, r: (_a = inp.closest("form")) == null ? void 0 : _a.dataset.r } : null;
+      app.innerHTML = html;
+      lastHtml = html;
+      const ni = $("ans");
+      if (keep && ni && ((_b = ni.closest("form")) == null ? void 0 : _b.dataset.r) === keep.r) {
+        ni.value = keep.v;
+        if (keep.f) ni.focus();
+      }
+    }
+    dyn2();
+    tick2();
+  }, tick2 = function() {
+    const d = $("dtm");
+    if (d) d.textContent = Math.ceil(dleft());
+    const t = $("tm");
+    if (!t) return;
+    const l = left();
+    t.textContent = Math.ceil(l);
+    const ring = $("ring");
+    if (ring) ring.style.strokeDashoffset = String(194.8 * (1 - l / SECS));
+  };
+  var perm = perm2, norm = norm2, onWriteErr = onWriteErr2, flash = flash2, startGame = startGame2, newBS = newBS2, newXO = newXO2, next = next2, xoWin = xoWin2, xoMove = xoMove2, view = view2, chooseMe = chooseMe2, heroSvg = heroSvg2, scoreLine = scoreLine2, vHome = vHome2, bar = bar2, waitLine = waitLine2, vMost = vMost2, vKnow = vKnow2, vWyr = vWyr2, vTd = vTd2, vXo = vXo2, vDraw = vDraw2, strokesFor = strokesFor2, paint = paint2, bindCanvas = bindCanvas2, vRps = vRps2, memBoard = memBoard2, memWinner = memWinner2, vMem = vMem2, memTap = memTap2, randShips = randShips2, vBs = vBs2, shoot = shoot2, newC4 = newC42, c4Win = c4Win2, vC4 = vC42, c4Move = c4Move2, newDots = newDots2, vDots = vDots2, dotMove = dotMove2, hangState = hangState2, vHang = vHang2, goAt = goAt2, reactWinner = reactWinner2, vReact = vReact2, vCourt = vCourt2, fillVerdict = fillVerdict2, verdictSpeech = verdictSpeech2, micClick = micClick2, dyn = dyn2, renderLb = renderLb2, hearts = hearts2, render = render2, tick = tick2;
+  const MOST = {
+    "رومانسي": ['مين بيقول "بحبك" أكتر بالنهار؟', "مين بيشتاق أكتر لما نكون بعاد؟", "مين أول واحد حبّ التاني؟", "مين أكتر رومانسي؟", "مين بيتذكّر التواريخ المهمة أكتر؟", 'مين بيبعت "صباح الخير" أول؟', "مين بيغار أكتر؟", "مين بيكتب رسائل طويلة أكتر؟", "مين بيعمل مفاجآت أكتر؟", "مين بيتأثر بالأفلام الرومانسية أكتر؟", "مين بيقول كلام حلو بلا مناسبة أكتر؟", 'مين بيحب يسمع "بحبك" أكتر؟', "مين بيحتفظ بالهدايا والذكريات أكتر؟", "مين بيحب الصور سوا أكتر؟", "مين بيعرف يصالح أحسن؟", "مين أول واحد بيعتذر بعد الزعل؟", "مين بيحلم بالتاني أكتر؟", "مين بيفكر بالتاني قبل ما ينام أكتر؟", "مين بيعرف يدلّع أكتر؟", "مين بيخجل أكتر لما ينمدح؟", "مين بيلاحظ إذا التاني غيّر شي بشكله؟", "مين بيهدي أغاني أكتر؟", "مين بيخطط للمواعيد أكتر؟", 'مين بيقول "اشتقتلك" أول؟', "مين بيحب يحكي عالتلفون لساعات أكتر؟", 'مين بيضل يقول "سكّر إنت" وما بيسكّر؟', "مين بيتصل بس ليسمع صوت التاني؟", "مين بيبعت قلوب أكتر بالشات؟", "مين بيعرف التاني أكتر من حاله؟", "مين حبّه صار أكبر من أول يوم؟"],
+    "يومي وعادات": ["مين بينام أكتر؟", "مين بيصحى أبكر؟", "مين بيتأخر أكتر على المواعيد؟", "مين بيقضي وقت أكتر عالتلفون؟", "مين بيضيّع أغراضه أكتر؟", "مين بيصرف مصاري أكتر؟", "مين بيحب يتسوّق أكتر؟", "مين أكتر مرتّب؟", "مين بيعمل فوضى أكتر بالبيت؟", "مين بيطوّل ليختار شو بدو يلبس؟", "مين بيغني بالسيارة أكتر؟", "مين بيشرب قهوة أكتر؟", "مين بيحكي مع أهله أكتر؟", "مين بيأجّل الأشيا أكتر؟", "مين بينسى يشحن تلفونه أكتر؟", "مين بينزّل ستوريات أكتر؟", "مين بيتابع مسلسلات أكتر؟", "مين بيبرد أكتر؟", "مين بيقرر وين ناكل بالعادة؟", "مين بيسوق أحسن؟", "مين بيطبخ أطيب؟", "مين بيرد عالرسائل أسرع؟", 'مين بيترك الرسائل "seen" أكتر؟', "مين بيحب السهر أكتر؟", "مين بيعمل رياضة أكتر؟", "مين بيسرق من صحن التاني أكتر؟", "مين بيطوّل بالحمام أكتر؟", "مين بيحط منبّهات أكتر؟", "مين بيكتب رسائل فيها أغلاط إملائية أكتر؟", "مين بيبعت فويسات طويلة أكتر؟"],
+    "مضحك وغريب": ["مين بيضحك على نكتته قبل ما يخلّصها؟", "مين عنده ضحكة أغرب؟", "مين بيعمل أصوات غريبة أكتر؟", "مين بيحكي وهو نايم؟", "مين بيشخر أكتر؟", "مين ممكن ينسى اسم حدا وهو قدّامه؟", "مين بيخاف من الحشرات أكتر؟", "مين بيبكي من فيلم كرتون؟", "مين ممكن ياكل أكلة غريبة إذا تحدّيناه؟", "مين بيحكي مع الحيوانات كأنهم بشر؟", "مين بيعمل دراما على شي صغير أكتر؟", 'مين بيقول "ما بحب الصور" وبيتصور أكتر؟', "مين ممكن يضيع بالمول؟", "مين بيغني كلمات الأغاني غلط أكتر؟", "مين بيرقص لحاله بالبيت أكتر؟", "مين بيعمل مقالب أقوى؟", "مين بيعصّب من لعبة أكتر؟", 'مين بيخسر وبيقول "كنت عم خلّيك تربح"؟', "مين بيصدّق الإشاعات أسرع؟", "مين بيعمل حاله مريض لما يكون كسلان؟", "مين بيقلّد أصوات الناس أحسن؟", "مين ممكن ينام بنص الفيلم؟", "مين بياكل بنص الليل أكتر؟", "مين بيحكي لحاله أكتر؟", "مين بيخاف من أفلام الرعب أكتر؟", "مين بيضيع بالخرايط أكتر؟", "مين بيصير عصبي لما يجوع أكتر؟", "مين بيحب يعرف كل القيل والقال؟", "مين بيعمل نكت ما حدا بيفهمها؟", "مين بيشتري شي ما إله داعي بس لأن عليه خصم؟", "مين بيعمل حاله ما شاف الرسالة؟", "مين بيعمل وجوه غريبة بالصور؟", "مين بيخاف من الإبر أكتر؟", "مين بيضحك بأوقات غلط أكتر؟", "مين بيبعت ميمز أكتر؟"],
+    "شخصية ومشاعر": ["مين أكتر عنيد؟", "مين أكتر صبور؟", "مين بيزعل أسرع؟", "مين بيرضى أسرع؟", "مين بيعصّب أسرع؟", "مين أكتر حنون؟", "مين أكتر اجتماعي؟", "مين بيحب يكون لحاله أحيانًا أكتر؟", "مين أكتر واثق بحاله؟", "مين بيفكر زيادة عن اللزوم أكتر؟", "مين بيعطي نصايح أحسن؟", "مين بيكذب كذبات بيضا أكتر؟", "مين بيعرف يخبّي مشاعره أحسن؟", "مين بينكشف أسرع إذا كذب؟", "مين بيحب يربح بالنقاش أكتر؟", "مين أكتر كريم؟", "مين بيهتم بالتفاصيل أكتر؟", "مين بيخاف على التاني أكتر؟", "مين أكتر مغامر؟", "مين بيحب الروتين أكتر؟", "مين أكتر متفائل؟", "مين دمعته أقرب؟", "مين بيسامح أسرع؟", "مين بيعرف يحفظ سر أحسن؟", "مين بيحب يكون محط الاهتمام أكتر؟", "مين بيستحي أكتر قدّام الناس؟", 'مين بيقول "مش زعلان" وهو زعلان؟', "مين بيقرر أسرع؟", "مين رومانسي بالسر بس ما بيبيّن؟", "مين بيعتذر أسهل؟"],
+    "أكل وسفر": ["مين بياكل حلويات أكتر؟", "مين بيطلب دليفري أكتر؟", "مين بيحب الأكل الحار أكتر؟", "مين أصعب واحد يختار من المنيو؟", "مين بيندم على طلبه وبيتطلّع على صحن التاني؟", "مين بيعمل أطيب قهوة؟", "مين بيحب يجرب مطاعم جديدة أكتر؟", "مين بيحب البحر أكتر؟", "مين بيحضّر الشنطة آخر لحظة؟", "مين بياخد أغراض زيادة عالسفر؟", "مين بيصوّر الأكل قبل ما ياكل؟", "مين بيحب يسافر أكتر؟", "مين ممكن يقرر سفرة بآخر لحظة؟", "مين بيحب الشتي أكتر؟", "مين بيحب الصيف أكتر؟", "مين بياكل أسرع؟", "مين بيترك آخر لقمة للتاني؟", "مين بيعرف يفاصل بالسوق أحسن؟", "مين بيحب الشاورما أكتر؟", 'مين بيقول "مش جوعان" وبياكل نص أكلك؟'],
+    "مستقبل وأحلام": ["مين رح يدلّع الولاد أكتر؟", "مين رح يكون الأهل الصارمين؟", "مين بيحلم أحلام أكبر؟", "مين رح يصير مشهور قبل؟", "مين رح يقرر شكل بيتنا؟", "مين بدو حيوان أليف أكتر؟", "مين رح يطبخ أكتر بالمستقبل؟", "مين رح يتذكر عيد زواجنا كل سنة؟", "مين رح يكون أحلى ختيار؟", "مين بيخطط للمستقبل أكتر؟", "مين بيوفّر مصاري أكتر؟", "مين بدو يلف العالم أكتر؟", "مين رح يعلّم الولاد النكت السخيفة؟", "مين رح يربح بنقاش اسم أول ولد؟", "مين بدو يعيش ببلد تاني أكتر؟", "مين رح يضل يحب التاني أكتر لآخر العمر؟", "مين بدو بيت كبير أكتر؟", "مين رح يصير طبّاخ أحسن بعد عشر سنين؟", "مين رح يبكي أكتر بيوم العرس؟", 'مين رح يكون أول واحد يقول "يلا نتجوز"؟']
+  };
+  const CHAL = ["دافعوا عن جوابكم! كل واحد عنده 20 ثانية يقنع التاني.", "كل واحد يحكي موقف بيثبت جوابه.", "اللي بيخسر النقاش بيبعت للتاني ستيكر حلو.", "كل واحد يقول شي بيحبه بالتاني.", "اللي اختار حاله يشرح ليش، بصراحة.", "كل واحد يقلّد التاني وهو عم يعمل هالشي.", "غنّوا سطر من أغنية بتذكّركم ببعض.", "كل واحد يوصف التاني بـ3 كلمات.", "احكوا أول ذكرى إلكم سوا بتجي عبالكم هلأ.", "اعملوا وجّ التاني لما يزعل، بالفيديو.", "ابعتوا لبعض صورة قديمة إلكم.", "كل واحد يقول للتاني مجاملة ما قالها من زمان.", "اتفقوا على عقاب مضحك للي طلع غلطان.", "كل واحد يرسم التاني بـ10 ثواني ويبعت الرسمة.", 'ابعتوا لبعض فويس فيه "بحبك" بلهجة غريبة.', "نكتة سريعة: إذا التاني ما ضحك، بتخسر.", "ابعتوا لبعض إيموجي واحد بيوصف شعوركم هلأ.", "بدّلوا الأدوار: كل واحد يحكي متل التاني لدقيقة.", "احكوا آخر مرة ضحكتوا فيها من قلب سوا.", "كل واحد يقول شي نفسه يعمله مع التاني هالشهر.", "عدّوا 3 أشيا بتشبهوا فيها بعض.", "اعمل صوت التاني وهو صاحي من النوم.", "اللي جوابه مختلف بيختار الأغنية اللي بتسمعوها هلأ.", 'كل واحد يكمّل الجملة: "إنت بتجنن لما…"', "حكم سريع: إمك أو إمي؟ مين بتحكم بهالسؤال؟ اسألوا حدا من العيلة!"];
+  const ACT = ["ابعت للتاني أغنية بتذكّرك فيه، واحكيله ليش.", "وصّفوا بعض بـ3 كلمات بس.", "مين بيقلّد التاني أحسن؟ كل واحد 15 ثانية بالفيديو، وبعدين صوّتوا بصراحة.", "احكوا عن أحلى يوم قضيتوه سوا.", 'كل واحد يكمّل: "بحبك لأنك…" بـ3 أسباب.', "ابعتوا لبعض صورة من ألبوم التلفون ما حدا شافها.", "خططوا لموعدكم الجاي بدقيقة: وين، شو تاكلوا، شو تلبسوا.", "كل واحد يطلّع للتاني لقب دلع جديد ومضحك.", "صوّروا سيلفي بنفس الوجّ الغريب وابعتوه لبعض.", "كل واحد يحكي شي عن حاله التاني ما بيعرفه.", "اقرأ آخر رسالة بعتلك ياها التاني بصوت درامي.", 'اختاروا رسميًا "أغنيتنا".', "كل واحد يحكي أول انطباع أخده عن التاني.", "تحدي النظرات بالفيديو: 30 ثانية بدون ضحك.", "اكتبوا 3 أشيا بدكم تعملوها سوا قبل آخر السنة.", "كل واحد يكتب بيتين شعر للتاني.", "احكي لحظة حسّيت فيها إنك فخور بالتاني.", "قلّد الطريقة اللي بيضحك فيها التاني.", "اعملوا قائمة بأحلى 3 ذكريات إلكم.", "ابعتوا ميم بيوصف علاقتكم.", "احكي شو أكتر شي بتشتاقله لما تكونوا بعاد.", "كل واحد يختار للتاني فيلم لازم يحضره هالأسبوع.", "مدح سريع: 5 مجاملات ورا بعض بدون ما تعيد ولا وحدة.", "تخيلوا حالكم بعد 20 سنة: وين ساكنين وشو عم تعملوا؟", "افتحوا نفس الأغنية بنفس اللحظة واسمعوها سوا للآخر."];
+  const KNOW = ["شو الأكلة المفضّلة عند {n}؟", "شو اللون المفضّل عند {n}؟", "شو الأغنية العالقة براس {n} هالفترة؟", "شو أكتر شي بيعصّب {n}؟", "شو أكتر شي بيخوّف {n}؟", "شو أحلى ذكرى من طفولة {n}؟", "شو المشروب المفضّل عند {n}؟", "لوين نفس {n} [يسافر/تسافر] أكتر شي؟", "شو الحلو المفضّل عند {n}؟", "شو أول شي [بيعمله/بتعمله] {n} لما [يصحى/تصحى]؟", "شو الفيلم أو المسلسل المفضّل عند {n}؟", "شو أكتر شي بيضحّك {n}؟", "شو كان بدّ {n} [يصير/تصير] لما [كان صغير/كانت صغيرة]؟", "شو أكتر شي بيروّق {n} لما [يكون زعلان/تكون زعلانة]؟", "شو الهدية اللي بتفرّح {n} أكتر شي؟", "أي فصل [بيحبه/بتحبه] {n} أكتر؟", "شو [بيطلب/بتطلب] {n} دايمًا بالكافيه؟", "شو أغرب عادة عند {n}؟", "شو أكبر حلم عند {n} هلأ؟", "مين أقرب صاحب أو صاحبة عند {n}؟", "شو الحيوان المفضّل عند {n}؟", "شو الأكلة اللي {n} ما [بيطيقها/بتطيقها]؟", "شو كان أول انطباع عند {n} لما [شاف/شافت] التاني أول مرة؟", "شو أحلى هدية [أخدها/أخدتها] {n} [بحياته/بحياتها]؟", "شو الكلمة اللي [بيعيدها/بتعيدها] {n} كتير؟", "على أي جنب [بينام/بتنام] {n}؟", "شو أكتر تطبيق مفتوح على تلفون {n}؟", "شو اللغة اللي نفس {n} [يتعلّمها/تتعلّمها]؟", "مين المطرب أو المطربة المفضّلة عند {n}؟", "شو الريحة اللي [بيحبها/بتحبها] {n} أكتر شي؟", "شو أكتر موقف محرج صار مع {n}؟", "شو [بياكل/بتاكل] {n} إذا [جاع/جاعت] نص الليل؟", "لو {n} [ربح/ربحت] مليون، شو أول شي [بيشتريه/بتشتريه]؟", "شو الشي اللي {n} ما [بيقدر يعيش/بتقدر تعيش] بلاه؟", "شو أكتر صفة [بيحبها/بتحبها] {n} بالتاني؟", "شو الشي اللي [بيندم/بتندم] {n} إنه ما [عمله/عملته]؟", "شو المكان المفضّل عند {n} للطلعات سوا؟", "شو [بيعمل/بتعمل] {n} لما [يكون متوتر/تكون متوترة]؟", "شو أكتر شي [بيشتاقله/بتشتاقله] {n} من أيام زمان؟", "شو الرياضة المفضّلة عند {n}؟", "شو أكتر كلمة غزل بتذوّب {n}؟", "شو نوع الموسيقى اللي [بيسمعه/بتسمعه] {n} لما [يكون لحاله/تكون لحالها]؟", "شو أكتر شي بيخجّل {n}؟", "شو الشي اللي {n} [فخور/فخورة] فيه أكتر شي؟", "شو النشاط المفضّل عند {n} بيوم العطلة؟", "شو أكتر شي [بيحبه/بتحبه] {n} بشكل التاني؟", "مين الشخصية الكرتونية المفضّلة عند {n} من الطفولة؟", "شو أطيب أكلة [بيعرف يطبخها/بتعرف تطبخها] {n}؟", "قديش [بيحتاج/بتحتاج] {n} وقت ليجهز للطلعة؟", "شو الموعد المثالي برأي {n}؟", "شو الشي اللي بيخلّي {n} [يبكي/تبكي] بسرعة؟", "شو الإيموجي اللي [بيستعمله/بتستعمله] {n} أكتر شي؟"];
+  const WYR = [["سهرة بالبيت مع فيلم", "طلعة لمطعم حلو"], ["سفرة عالبحر", "سفرة عالجبل والتلج"], ["تقرا أفكار التاني يوم كامل", "التاني يقرا أفكارك يوم كامل"], ["رسالة حب بخط الإيد", "أغنية مسجّلة بصوت التاني"], ["نرجع لأول يوم تعرّفنا فيه", "نشوف حالنا بعد 10 سنين"], ["ترقص قدّام الناس", "تغني قدّام الناس"], ["بلا شوكولا سنة", "بلا قهوة سنة"], ["موعد مفاجأة مخطط", "يوم عفوي بلا خطة"], ["نطبخ سوا", "نطلب أكل ونتكسّل"], ["شقة صغيرة بنص المدينة", "بيت كبير بالريف"], ["تحكي كل لغات العالم", "تعزف على كل الآلات"], ["حضن طويل", "بوسة سريعة"], ["نسهر للصبح نحكي", "ننام بكير ونصحى نفطر سوا"], ["قطة", "كلب"], ["هدية غالية", "هدية بسيطة بس مدروسة"], ["أسبوع بلا تلفون", "ليلة كاملة بلا نوم"], ["تقدر تطير", "تقدر تختفي"], ["صيف حر", "شتي وبرد"], ["فيلم رعب", "فيلم رومانسي"], ["رحلة طويلة بالسيارة", "رحلة سريعة بالطيارة"], ["نكون مشهورين سوا", "نكون أغنيا بالسر"], ["فطور بالسرير", "عشا على ضو الشموع"], ["ترجع بالزمن", "تروح عالمستقبل"], ["أكل حلو بس", "أكل مالح بس"], ["ألبوم صور مطبوع", "فيديو ذكريات مونتاج"], ["حفلة كبيرة لعيد ميلادك", "سهرة صغيرة إلنا بس"], ["نتصالح بسرعة بعد كل زعلة", "ما نزعل أبدًا"], ["شاورما", "بيتزا"], ["منسف", "مقلوبة"], ["كنافة", "بقلاوة"], ["تلبس نفس اللبس كل يوم", "التاني يختارلك لبسك كل يوم"], ["نعيش ببلد جديد", "نضل قريبين من الأهل"], ["رسالة كل ساعة", "اتصال واحد طويل باليوم"], ["تكون أذكى واحد بالقعدة", "تكون أظرف واحد بالقعدة"], ["تفيق كل يوم الساعة 5 الصبح", "تسهر كل يوم لـ3 بالليل"], ["سهرة كاريوكي", "سهرة ألعاب"], ["حفلة لمطرب بتحبه", "مباراة كورة بالملعب"], ["لوحة مرسومة إلك", "قصيدة مكتوبة إلك"], ["ما تشوف مسلسلك المفضّل أبدًا", "ما تسمع أغنيتك المفضّلة أبدًا"], ["تحكي متل طفل يوم كامل", "تحكي فصحى يوم كامل"], ["نخيّم بالبرية", "فندق فخم"], ["حمود يطبخ كل يوم", "لولو تطبخ كل يوم"], ["حمود يختار الفيلم دايمًا", "لولو تختار الفيلم دايمًا"], ["حمود يخطط السفرة", "لولو تخطط السفرة"], ["تعرف إذا حدا عم يكذب", "تشفي أي وجع بلمسة"], ["تتزلّج عالتلج", "تغطس بالبحر"], ["ساعة حكي عميق", "ساعة ضحك بلا سبب"], ["يوم كامل بالبيجامة سوا", "يوم كامل برا البيت سوا"], ["تعرف كل شي عن ماضي التاني", "تعرف كل شي عن مستقبلكم"], ["أول رسالة بعتّوها لبعض", "أول صورة أخدتوها سوا"]];
+  const TRUTH = ["شو أول شي لفت نظرك بـ{o}؟", "إمتى [حسّيت/حسّيتي] إنك [بتحب/بتحبي] {o}؟", "شو أكتر شي [بتحبه/بتحبيه] بـ{o} وما [قلتله/قلتيله] ياه؟", "شو أكتر لحظة [ضحكت/ضحكتي] فيها مع {o}؟", "شو الشي اللي [بتتمنى/بتتمني] تعملوه سوا هالسنة؟", "آخر مرة [غرت/غرتي]: إمتى ومن مين؟", "شو كان انطباعك الأول عن {o}، بصراحة؟", "شو الشي الصغير اللي بيضايقك بس [بتسكت/بتسكتي] عنه؟", "لو فيك [تغيّر/تغيّري] شي واحد بعلاقتكم، شو هو؟", "شو أحلى رسالة وصلتك من {o}؟", "شو الشي الصغير اللي [خبّيته/خبّيتيه] عن {o} وهلأ رح [تعترف/تعترفي] فيه؟", "شو أكتر لقب [بتحب/بتحبي] {o} <يناديك/تناديك> فيه؟", "شو أغبى شي [عملته/عملتيه] لتلفت نظر {o}؟", "إمتى [حسّيت/حسّيتي] إنك [قريب/قريبة] كتير من {o}؟", "شو أغرب حلم [حلمته/حلمتيه] عن {o}؟", "شو أكتر صورة إلكم سوا [بتحبها/بتحبيها]؟", "شو الشي اللي بيذوّبك بس ما [بتعترف/بتعترفي] فيه؟", "مين أول حدا [حكيتله/حكيتيله] عن {o}؟", "لما [تكون زعلان/تكوني زعلانة]، شو بدك {o} <يعمل/تعمل> بالزبط؟", "شو أكتر شي [بتشتاقله/بتشتاقيله] لما تكونوا بعاد؟", "شو الأغنية اللي بتذكّرك فيكم؟", "شو أطرف كذبة بيضا [قلتها/قلتيها] لـ{o}؟", "لو [بتقدر ترجع/بتقدري ترجعي] ليوم واحد إلكم، أي يوم؟", "شو العادة عند {o} اللي [بتحبها/بتحبيها] بالسر؟", "شو الهدية اللي [بتتمنى تاخدها/بتتمني تاخديها] من {o}؟", 'لو حدا سألك "ليش {o} بالذات؟"، شو [بتقول/بتقولي]؟', "كم مرة [فتحت/فتحتي] التلفون اليوم تشوف إذا في رسالة من {o}؟", "شو أكتر شي [بتخاف/بتخافي] منه بالمستقبل؟", "شو الشي اللي بيخلّيك [تبتسم/تبتسمي] فورًا؟", "[بتتذكر/بتتذكري] أول رسالة بعتّوها لبعض؟ شو كانت؟", "قديش من 10 [بتحب/بتحبي] {o} اليوم؟ وليش مش 10؟", "شو الشي اللي <بيعمله/بتعمله> {o} وبيخلّيك [تذوب/تذوبي]؟", "شو أحلى مجاملة [سمعتها/سمعتيها] من {o}؟", "شو الموعد اللي [بتحلم/بتحلمي] فيه؟", "مين [بتحس/بتحسي] إنه بيحب أكتر بعلاقتكم، بصراحة؟", "شو أهم شي [تعلّمته/تعلّمتيه] من {o}؟", "شو آخر شي عصّبك من {o}؟", "شو أول كلمة بتجي عبالك لما [تسمع/تسمعي] اسم {o}؟", "شو الشي اللي نفسك {o} <يعرفه/تعرفه> عنك وما [قلته/قلتيه]؟", "شو أكتر شي [بتفتخر/بتفتخري] فيه بـ{o}؟"];
+  const DARE = ['[ابعت/ابعتي] لـ{o} فويس [تقول/تقولي] فيه "بحبك" بـ3 لهجات مختلفة.', "[غنّي/غنّي] لـ{o} مقطع من أغنية رومانسية.", "[ابعت/ابعتي] أقدم صورة إلكم سوا بتلفونك.", "[قلّد/قلّدي] {o} لما <يكون جوعان/تكون جوعانة>.", "[اكتب/اكتبي] لـ{o} بيتين شعر هلأ.", "[غيّر/غيّري] اسم {o} عندك بالتلفون لاسم دلع جديد [وابعت/وابعتي] سكرين شوت.", "[ابعت/ابعتي] لـ{o} 5 إيموجيات <بتوصفه/بتوصفها>.", "احكي بصوت مذيع أخبار ليش {o} أحلى شخص بالعالم (30 ثانية).", "[حط/حطي] صورة إلكم سوا خلفية تلفونك ليوم كامل.", "[ارقص/ارقصي] 15 ثانية بالفيديو بدون موسيقى.", "[اعمل/اعملي] أحلى وجّ رومانسي بتقدر عليه [وصوّره/وصوّريه].", "[قول/قولي] لـ{o} 3 أشيا <بيعملها/بتعملها> وبتذوّبك.", "[ابعت/ابعتي] لـ{o} أغنية بتعبّر عن شعورك هلأ.", "احكي جملة غزل بالفصحى بدون ما [تضحك/تضحكي].", "[خلّي/خلّي] {o} <يختار/تختار> صورة بروفايلك ليوم كامل.", "[ابعت/ابعتي] بوسة بالهوا بصوت عالي بالفويس.", "احكي عن {o} دقيقة كاملة بدون ولا كلمة سلبية وبدون ما [توقف/توقفي].", "[ارسم/ارسمي] {o} بـ30 ثانية [وابعت/وابعتي] الرسمة.", "[سجّل/سجّلي] فويس [تصبّح/تصبّحي] فيه على {o} لبكرا الصبح.", "[اعترف/اعترفي] بشي مضحك [عملته/عملتيه] وما حدا بيعرفه.", '[قول/قولي] "بحبك" بأغرب طريقة ممكن [تفكر/تفكري] فيها.', "[خطّط/خطّطي] بصوت عالي موعد كامل لـ{o} بـ60 ثانية.", "[قلّد/قلّدي] ضحكة {o}.", 'تحدي "ما تضحك": {o} <بيحاول/بتحاول> يضحكك 30 ثانية.', "[اوعد/اوعدي] {o} وعد صغير لازم [تنفّذه/تنفّذيه] هالأسبوع.", "[ابعت/ابعتي] آخر سيلفي بتلفونك بدون ما [تختار/تختاري].", "[غنّي/غنّي] اسم {o} على لحن أغنية معروفة.", "احكي بلهجة غير لهجتك لحد الدور الجاي.", "[عطي/عطي] {o} 3 مجاملات عن <شخصيته/شخصيتها>.", "[سكّر/سكّري] عيونك [ووصّف/ووصّفي] وجّ {o} بالتفصيل.", "[ابعت/ابعتي] لـ{o} رسالة حب بكل الدراما الممكنة، متل المسلسلات.", "[اعمل/اعملي] 10 قرفصاء وكل مرة [قول/قولي] صفة حلوة بـ{o}.", "[اختار/اختاري] أغنية [واعمل/واعملي] لب سينك عليها بالفيديو.", "[قرّر/قرّري] شو بتاكلوا بأول طلعة جاية، وما في نقاش.", "احكي شو [كنت تتوقع/كنتي تتوقعي] لما [شفت/شفتي] {o} أول مرة.", "[اكتب/اكتبي] اسم {o} بإيدك الشمال [وصوّره/وصوّريه].", "[عطي/عطي] {o} لقب جديد [واستعمله/واستعمليه] لآخر اللعبة.", "[مثّل/مثّلي] مشهد رومانسي من فيلم بصوتين.", "احكي نكتة، وإذا ما <ضحك/ضحكت> {o} [بتعيد/بتعيدي] بنكتة تانية.", "[ابعت/ابعتي] لـ{o} قلب أحمر كل دقيقة لمدة 5 دقايق."];
+  const WORDS = ["قلب", "شمس", "بيت", "قطة", "سمكة", "شجرة", "سيارة", "وردة", "قمر", "نجمة", "طيارة", "فنجان قهوة", "بيتزا", "موزة", "تفاحة", "نظارة", "ساعة", "مفتاح", "كرسي", "شمسية", "جبل", "فيل", "زرافة", "أرنب", "بطيخة", "كيكة", "خاتم", "تلفون", "كتاب", "فراشة", "نحلة", "كورة", "قوس قزح", "غيمة", "رجل التلج", "صاروخ", "سفينة", "بسكليت", "قطار", "حصان", "بطة", "سلحفاة", "جمل", "شمعة", "هدية", "بالون", "جيتار", "كاميرا", "عنكبوت", "أخطبوط", "بوظة", "همبرغر", "شاورما", "نخلة", "خيمة", "قلعة", "تاج", "سيف", "ديناصور", "بومة", "بطريق", "قرش", "حلزون", "كلب", "دب", "أسد", "فطر", "جزرة", "فراولة", "كنافة"];
+  const MEMSYM = ["🍕", "🌙", "⭐", "🐱", "🌹", "☕", "🎈", "🍓", "🦋", "💍", "🎸", "🍦"];
+  const RPS = { r: { n: "حجر", i: "✊" }, p: { n: "ورقة", i: "✋" }, s: { n: "مقص", i: "✌️" } };
+  const BEATS = { r: "s", p: "r", s: "p" };
+  const NAMES = { h: "حمود", l: "لولو" }, MALE = { h: true, l: false };
+  const other = (p) => p === "h" ? "l" : "h";
+  const gx = (p, m, f) => MALE[p] ? m : f;
+  const fmt = (s, a, o) => s.replace(/\[([^\/\]]*)\/([^\]]*)\]/g, (_, m, f) => MALE[a] ? m : f).replace(/<([^\/>]*)\/([^>]*)>/g, (_, m, f) => MALE[o] ? m : f).split("{n}").join(NAMES[a]).split("{o}").join(NAMES[o]);
+  const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const MOSTL = Object.entries(MOST).flatMap(([c, qs]) => qs.map((q) => ({ c, q })));
+  const SECS = 30;
+  const pc = {};
+  const pick = (list, salt, pos, seed) => list[perm2(seed + salt, list.length)[pos % list.length]];
+  const $ = (id) => document.getElementById(id);
+  const app = $("app"), hdr = $("hdr"), warn = $("warn");
+  let me = null;
+  try {
+    me = localStorage.getItem("mk_me");
+  } catch (e) {
+  }
+  if (me !== "h" && me !== "l") me = null;
+  let db = null, S = null, P = { h: null, l: null }, D = null, SH = { h: null, l: null }, CT = { h: null, l: null, v: null }, live = false, writing = false, readOnly = false, lastHtml = "", sel = { r: -1, a: null, g: null }, confirmReset = false, errMsg = "";
+  let sample = null, dict = null, tts = null, assets = null, room = null, userCap = null, PROF = { h: null, l: null }, ALBUM = [], online = false, lb = -1, delArm = false, idReady = false, lastHdr = "", lastLb = "";
+  const BLOB = (id) => (window.blobUrl || ((i) => "/_blob/" + i))(id);
+  const okId = (x) => typeof x === "string" && /^[\w-]{1,200}$/.test(x);
+  const avUrl = (p) => {
+    const x = PROF[p];
+    return x && okId(x.img) ? BLOB(x.img) : null;
+  };
+  const av = (p, c) => {
+    const u = avUrl(p);
+    return u ? `<img class="av ${c} ${p}" src="${u}" alt="${NAMES[p]}">` : `<span class="av ${c} ${p}">${NAMES[p][0]}</span>`;
+  };
+  const DEF = { game: "home", r: 0, t0: 0, seed: 0, pos: { most: 0, know: 0, wyr: 0, t: 0, d: 0, td: 0, xo: 0, draw: 0, rps: 0, mem: 0, bs: 0, c4: 0, dots: 0, hang: 0, react: 0 }, sc: { most: { a: 0, p: 0 }, know: { h: 0, l: 0 }, wyr: { h: 0, l: 0 }, td: { h: 0, l: 0 }, xo: { h: 0, l: 0 }, draw: { a: 0, p: 0 }, rps: { h: 0, l: 0 }, mem: { h: 0, l: 0 }, bs: { h: 0, l: 0 }, c4: { h: 0, l: 0 }, dots: { h: 0, l: 0 }, hang: { h: 0, l: 0 }, react: { h: 0, l: 0 } }, pick: null, verdict: null, done: null, xo: null, bs: null, c4: null, dots: null, hang: null };
+  const DRAW_SECS = 90;
+  const ans = (p) => {
+    const x = P[p];
+    return x && S && x.r === S.r ? x : null;
+  };
+  const left = () => S ? Math.max(0, SECS - (Date.now() - (S.t0 || 0)) / 1e3) : SECS;
+  async function writeState(s) {
+    if (!db || !live) {
+      flash2("لسا ما وصلنا للعبة، جرّب كمان شوي");
+      return;
+    }
+    if (writing || readOnly) return;
+    writing = true;
+    try {
+      await db.doc("g/state").set(s);
+    } catch (e) {
+      onWriteErr2(e);
+    } finally {
+      writing = false;
+    }
+  }
+  async function patchState(p) {
+    if (!db || !live || writing || readOnly) return;
+    writing = true;
+    try {
+      await db.doc("g/state").update(p);
+    } catch (e) {
+      onWriteErr2(e);
+    } finally {
+      writing = false;
+    }
+  }
+  async function submit(data) {
+    if (!db || !me || readOnly) return;
+    try {
+      await db.doc("g/" + me).set(__spreadProps(__spreadValues({ r: S.r }, data), { ts: Date.now() }));
+    } catch (e) {
+      onWriteErr2(e);
+    }
+  }
+  const drawer = (s) => s.pos.draw % 2 === 0 ? "h" : "l";
+  const subj = (s) => s.pos.know % 2 === 0 ? "h" : "l";
+  const actor = (s) => s.pos.td % 2 === 0 ? "h" : "l";
+  const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  const who = (p) => `<span class="who ${p}">${NAMES[p]}</span>`;
+  const nextBtn = () => `<button class="main" data-act="next" data-r="${S.r}">التالي</button>`;
+  const GAMES = [
+    { k: "draw", t: "ارسم وخمّن", d: "واحد بيرسم عالشاشة، والتاني بيخمّن قبل ما يخلص الوقت.", c: "#5fe3a1", i: "✎" },
+    { k: "rps", t: "حجر ورقة مقص", d: "كل واحد بيختار بالسر، وبينكشفوا سوا.", c: "#3d9bff", i: "✊" },
+    { k: "bs", t: "معركة السفن", d: "خبّي سفنك واضرب ببحر التاني.", c: "#7fd1ff", i: "⚓" },
+    { k: "xo", t: "إكس أو", d: "حمود ضد لولو، دور بدور.", c: "#fff3f6", i: "#" },
+    { k: "mem", t: "سباق الذاكرة", d: "نفس الكروت عند التنين، مين بيخلّص أسرع؟", c: "#ffc23d", i: "▦" },
+    { k: "c4", t: "أربعة بخط", d: "نزّل قطعك، وأول واحد بيصفّ 4 ورا بعض بيربح.", c: "#ff8a5c", i: "●" },
+    { k: "dots", t: "النقاط والمربعات", d: "كل واحد بيرسم خط، واللي بيسكّر مربع بياخده.", c: "#b7f07a", i: "▢" },
+    { k: "hang", t: "المشنقة", d: "واحد بيخبّي كلمة، والتاني بيخمّن حروفها.", c: "#d0b3ff", i: "ح" },
+    { k: "react", t: "سباق السرعة", d: "استنوا الأخضر، ومين أسرع بيضغط؟", c: "#5fe3a1", i: "⚡" }
+  ];
+  const QGAMES = [
+    { k: "td", t: "صراحة ولا جرأة؟", d: "مهمات رومانسية بتنعمل عن بعد.", c: "#ff5c9a", i: "!" },
+    { k: "wyr", t: "شو بتختار؟", d: "اختار، وخمّن شو رح يختار التاني.", c: "#3d9bff", i: "⇄" },
+    { k: "know", t: "قديش بتعرفني؟", d: "واحد بيكتب الجواب، والتاني بيخمّن.", c: "#5fe3a1", i: "♥" }
+  ];
+  const gbtn = (g, s) => `<button class="game" data-act="go" data-g="${g.k}"><span class="ic" style="background:${g.c}">${g.i}</span><span><h2>${g.t}</h2><p>${g.d}</p><span class="score">${scoreLine2(g.k, s)}</span></span></button>`;
+  const COLORS = ["#2b0a17", "#e63946", "#3d9bff", "#2a9d8f", "#ffb703", "#8338ec"];
+  let myStrokes = [], myR = -1, curStroke = null, penC = COLORS[0], saving = false, savePending = false;
+  const dleft = () => S ? Math.max(0, DRAW_SECS - (Date.now() - (S.t0 || 0)) / 1e3) : DRAW_SECS;
+  const normW = (t) => String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().split(/\s+/).map((w) => w.replace(/^ال/, "")).join("");
+  async function saveStrokes() {
+    if (!db || readOnly) return;
+    if (saving) {
+      savePending = true;
+      return;
+    }
+    saving = true;
+    try {
+      do {
+        savePending = false;
+        await db.doc("g/draw").set({ r: S.r, s: myStrokes.slice(-500) });
+      } while (savePending);
+    } catch (e) {
+      onWriteErr2(e);
+    } finally {
+      saving = false;
+    }
+  }
+  let memo = { r: -1, open: [], got: [], lock: false };
+  const memPool = () => {
+    const ids = [...new Set(ALBUM.map((a) => a.img))].sort();
+    return ids.length >= 8 ? ids : null;
+  };
+  const memFace = (x) => MEMSYM.includes(x) ? x : `<img src="${BLOB(x)}" alt="">`;
+  const BSN = 6, SHIPS = [3, 3, 2, 2];
+  let bsl = { r: -1, ships: null };
+  const shipsOf = (p) => {
+    const x = SH[p];
+    return x && S && x.r === S.r && Array.isArray(x.ships) ? x.ships : null;
+  };
+  const bgrid = (f) => `<div class="bsg">${[...Array(BSN * BSN)].map((_, i) => f(i)).join("")}</div>`;
+  const C4W = 7, C4H = 6;
+  const DN = 4;
+  const boxEdges = (i, j) => [i * DN + j, (i + 1) * DN + j, DN * (DN + 1) + i * (DN + 1) + j, DN * (DN + 1) + i * (DN + 1) + j + 1];
+  const LETTERS = "ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي".split(" ");
+  const hNorm = (t) => String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآء]/g, "ا").replace(/ؤ/g, "و").replace(/[ئى]/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+  const hangSetter = (s) => s.pos.hang % 2 === 0 ? "h" : "l";
+  let rx = { r: -1, seen: 0 };
+  let judging = false, micState = "idle";
+  const story = (p) => {
+    const x = CT[p];
+    return x && S && x.r === S.r && typeof x.text === "string" ? x.text : null;
+  };
+  const verdictDoc = () => CT.v && S && CT.v.r === S.r ? CT.v : null;
+  const vtext = (x) => typeof x === "string" ? x : "";
+  async function judge() {
+    if (judging || !sample || !db) return;
+    const h = story("h"), l = story("l");
+    if (!h || !l) return;
+    judging = true;
+    const r = S.r, ref = db.doc("court/v");
+    try {
+      const lease = await ref.acquire({ holder: me + ":" + r, ttlMs: 12e4 });
+      if (!lease.acquired) {
+        judging = false;
+        return;
+      }
+      await ref.set({ r, pending: true, ts: Date.now() });
+      const prompt = `إنت حَكَم محايد بمحكمة صغيرة بين شريكين بيحبّوا بعض: حمود (شب) ولولو (بنت). كل واحد كتب قصته عن خلاف بينهم من تلفونه بدون ما يشوف قصة التاني.
+مهمتك: تحكم بعدل، بدون عواطف، بدون انحياز، وبدون لوم أو تجريح. ركّز على التصرفات والمواقف مش على الأشخاص. اعترف بمشاعر كل واحد، وحدّد بصراحة وين كل واحد معه حق ووين ممكن يحسّن. إذا الحق مع طرف أكتر، قولها بهدوء ووضوح بدون مجاملة. اقترح حل عملي وصغير بيقدروا يعملوه هالأسبوع.
+إذا بالقصص شي خطير (عنف، أذى، تهديد، خوف حقيقي)، لا تعامله كخلاف عادي: قول بهدوء ووضوح إنه هالشي بدّه مساعدة شخص مختص أو حدا موثوق.
+اكتب باللهجة الشامية البسيطة، جمل قصيرة ودافية وواضحة.
+
+قصة حمود:
+"""${h.slice(0, 3e3)}"""
+
+قصة لولو:
+"""${l.slice(0, 3e3)}"""
+
+رجّع JSON بس، بهالشكل بالزبط:
+{"summary":"ملخص الخلاف بجملتين بحياد","h":{"feel":"شو حاسس حمود","fair":"وين معه حق","could":"شو ممكن يحسّن"},"l":{"feel":"شو حاسّة لولو","fair":"وين معها حق","could":"شو ممكن تحسّن"},"verdict":"الحكم النهائي بـ2 لـ3 جمل","steps":["خطوة عملية","خطوة عملية","خطوة عملية"],"line":"جملة لطيفة يقولوها لبعض بعد الحكم"}`;
+      const out = await sample.json(prompt, { modelTier: "default", cache: false });
+      if (!out || typeof out !== "object" || !out.verdict) throw { code: "bad" };
+      await ref.set({ r, v: out, ts: Date.now() });
+    } catch (e) {
+      try {
+        await ref.set({ r, error: true, ts: Date.now() });
+      } catch (x) {
+      }
+      if (e && e.code === "not_granted") sample = null;
+    } finally {
+      judging = false;
+      render2();
+    }
+  }
+  async function shrink(file, max) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  document.addEventListener("change", async (e) => {
+    const inp = e.target.closest && e.target.closest("[data-up]");
+    if (!inp || !inp.files || !inp.files[0]) return;
+    if (!assets || !db || readOnly) {
+      flash2("ما فيك ترفع صور من هالحساب");
+      return;
+    }
+    const kind = inp.dataset.up, file = inp.files[0];
+    inp.value = "";
+    errMsg = "عم نرفع الصورة…";
+    render2();
+    try {
+      const blob = await shrink(file, kind === "av" ? 480 : 1400);
+      if (!blob) throw 0;
+      const up = await assets.upload(blob);
+      if (kind === "av") await db.doc("g/prof_" + me).set({ img: up.id, ts: Date.now() });
+      else await db.collection("album").add({ img: up.id, cap: "", by: me, ts: Date.now() });
+      errMsg = "";
+      render2();
+    } catch (x) {
+      flash2(x && x.code === "unsupported_type" ? String(x.message || "نوع الملف مش مدعوم") : "ما زبط رفع الصورة، جرّب صورة تانية");
+    }
+  });
+  setInterval(() => {
+    if (S && S.game === "react" && document.querySelector(".rbtn:not(.go)")) render2();
+  }, 30);
+  setInterval(() => {
+    if (!S) return;
+    tick2();
+    if (S.game === "react" && $("ans") == null && document.querySelector(".rbtn:not(.go)") && Date.now() >= goAt2(norm2(S)) || S.game === "most" && left() <= 0 && $("tm") || S.game === "draw" && dleft() <= 0 && $("dtm")) render2();
+  }, 250);
+  app.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!S || Number(f.dataset.r) !== S.r) return;
+    const v = $("ans").value.trim();
+    if (!v) return;
+    if (f.dataset.form === "know") submit({ a: v.slice(0, 140) });
+    if (f.dataset.form === "hang") {
+      const w = hNorm(v);
+      if (w.length < 2 || !/^[\u0621-\u064A ]+$/.test(w)) {
+        flash2("اكتب كلمة عربية من حرفين أو أكتر");
+        return;
+      }
+      if (!S.hang || !S.hang.word) patchState({ hang: { word: w, g: "", by: me } });
+    }
+    if (f.dataset.form === "court") {
+      if (dict && micState === "listening") dict.stop().catch(() => {
+      });
+      db && !readOnly && db.doc("court/" + me).set({ r: S.r, text: v.slice(0, 3e3), ts: Date.now() }).catch(onWriteErr2);
+    }
+    if (f.dataset.form === "guess") {
+      const x = ans(me), gs = (x && Array.isArray(x.gs) ? x.gs : []).concat(v.slice(0, 40)).slice(-8);
+      submit({ gs });
+      $("ans").value = "";
+      const s = norm2(S);
+      if (S.done !== true && normW(v) === normW(pick(WORDS, 8, s.pos.draw, s.seed))) patchState({ done: true });
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const act = b.dataset.act, v = b.dataset.v;
+    if (act === "lbclose") {
+      if (e.target.closest(".lbf") && e.target !== b && !b.matches("button")) return;
+      lb = -1;
+      delArm = false;
+      render2();
+      return;
+    }
+    if (act === "me") {
+      me = b.dataset.p;
+      try {
+        localStorage.setItem("mk_me", me);
+      } catch (x) {
+      }
+      room && room.presence({ p: me }).catch(() => {
+      });
+      render2();
+      return;
+    }
+    if (act === "swap") {
+      me = null;
+      idReady = true;
+      try {
+        localStorage.removeItem("mk_me");
+      } catch (x) {
+      }
+      render2();
+      return;
+    }
+    if (act === "love") {
+      if (room && me) {
+        room.emit("love", { from: me }).catch(() => {
+        });
+        hearts2(me);
+      }
+      return;
+    }
+    if (act === "lb") {
+      lb = +b.dataset.i;
+      delArm = false;
+      render2();
+      return;
+    }
+    if (act === "capsave") {
+      const a = ALBUM[lb];
+      if (a && db) db.collection("album").doc(a.id).update({ cap: $("cap").value.slice(0, 200) }).then(() => flash2("انحفظ ✓")).catch(onWriteErr2);
+      return;
+    }
+    if (act === "lbdel") {
+      const a = ALBUM[lb];
+      if (!a) return;
+      if (!delArm) {
+        delArm = true;
+        render2();
+        return;
+      }
+      delArm = false;
+      lb = -1;
+      db && db.collection("album").doc(a.id).delete().catch(onWriteErr2);
+      assets && assets.delete(a.img).catch(() => {
+      });
+      render2();
+      return;
+    }
+    if (act === "reset") {
+      if (!confirmReset) {
+        confirmReset = true;
+        render2();
+        setTimeout(() => {
+          confirmReset = false;
+          render2();
+        }, 4e3);
+        return;
+      }
+      confirmReset = false;
+      const s = norm2(S);
+      s.sc = JSON.parse(JSON.stringify(DEF.sc));
+      writeState(s);
+      return;
+    }
+    if (!S && act !== "go") return;
+    if (act === "go") {
+      startGame2(b.dataset.g);
+      return;
+    }
+    if (act === "next") {
+      if (Number(b.dataset.r) === S.r) next2();
+      return;
+    }
+    if (act === "most") {
+      if (!ans(me) && left() > 0) submit({ a: v });
+      return;
+    }
+    if (act === "verdict") {
+      if (S.verdict == null) patchState({ verdict: v === "1" });
+      return;
+    }
+    if (act === "wa") {
+      sel.a = +v;
+      render2();
+      return;
+    }
+    if (act === "wg") {
+      sel.g = +v;
+      render2();
+      return;
+    }
+    if (act === "wsend") {
+      if (sel.a != null && sel.g != null && !ans(me)) submit({ a: sel.a, g: sel.g });
+      return;
+    }
+    if (act === "tdp") {
+      if (!S.pick && actor(norm2(S)) === me) patchState({ pick: v });
+      return;
+    }
+    if (act === "tdd") {
+      if (S.done == null) patchState({ done: v === "1" });
+      return;
+    }
+    if (act === "xo") {
+      xoMove2(+b.dataset.i);
+      return;
+    }
+    if (act === "col") {
+      penC = v;
+      render2();
+      return;
+    }
+    if (act === "undo") {
+      myStrokes.pop();
+      paint2();
+      saveStrokes();
+      return;
+    }
+    if (act === "clear") {
+      myStrokes = [];
+      paint2();
+      saveStrokes();
+      return;
+    }
+    if (act === "rps") {
+      if (!ans(me)) submit({ a: v });
+      return;
+    }
+    if (act === "mt") {
+      memTap2(+b.dataset.i);
+      return;
+    }
+    if (act === "bsre") {
+      bsl.ships = randShips2();
+      lastHtml = "";
+      render2();
+      return;
+    }
+    if (act === "bsgo") {
+      if (db && !readOnly && !shipsOf(me)) db.doc("g/sh_" + me).set({ r: S.r, ships: bsl.ships }).catch(onWriteErr2);
+      return;
+    }
+    if (act === "shoot") {
+      shoot2(+b.dataset.i);
+      return;
+    }
+    if (act === "c4") {
+      c4Move2(+b.dataset.c);
+      return;
+    }
+    if (act === "dot") {
+      dotMove2(+b.dataset.i);
+      return;
+    }
+    if (act === "hl") {
+      const x = S && S.hang;
+      if (x && x.word && me !== x.by && !hangState2(x).over && !String(x.g || "").includes(v)) patchState({ hang: { g: String(x.g || "") + v } });
+      return;
+    }
+    if (act === "hangrand") {
+      const i = $("ans");
+      if (i) i.value = WORDS[Math.floor(Math.random() * WORDS.length)];
+      return;
+    }
+    if (act === "react") {
+      if (ans(me)) return;
+      const t = Date.now() - goAt2(norm2(S));
+      submit({ a: t < 0 ? -1 : t });
+      return;
+    }
+    if (act === "judge") {
+      judge();
+      render2();
+      return;
+    }
+    if (act === "mic") {
+      micClick2();
+      return;
+    }
+    if (act === "speak") {
+      if (tts) tts.speak(verdictSpeech2(), { language: "ar" }).catch(() => {
+      });
+      return;
+    }
+  });
+  render2();
+  (async () => {
+    const use = window.claude && window.claude.use;
+    if (!use) {
+      errMsg = window.ROOM_OK === false ? "افتح الرابط الخاص اللي بعتلك ياه حمود." : "افتحوا اللعبة من رابطها على claude.ai حتى تشتغل.";
+      render2();
+      return;
+    }
+    db = await window.claude.use("db");
+    if (!db) {
+      errMsg = window.ROOM_OK === false ? "افتح الرابط الخاص اللي بعتلك ياه حمود." : "ما قدرنا نوصل للعبة. تأكد من النت وجرّب كمان مرة.";
+      render2();
+      return;
+    }
+    const to = setTimeout(() => {
+      if (!live) {
+        errMsg = "الاتصال بطيء… لحظة.";
+        render2();
+      }
+    }, 1e4);
+    const fail = (e) => {
+      clearTimeout(to);
+      errMsg = "انقطع الاتصال. سكّروا الصفحة وافتحوها من جديد.";
+      render2();
+    };
+    let want = new URLSearchParams(location.search).get("g");
+    history.replaceState(null, "", location.pathname);
+    if (want !== "home" && want !== "court" && want !== "most" && !GAMES.concat(QGAMES).some((g) => g.k === want)) want = null;
+    const openWanted = () => {
+      if (!want || !live || !me) return;
+      const g = want, cur = S && S.game || "home";
+      want = null;
+      if (cur === g || g === "home" && !S) return;
+      if (cur === "home") {
+        startGame2(g);
+        return;
+      }
+      setTimeout(() => {
+        const c = S && S.game || "home";
+        if (c === g) return;
+        if (online && c !== "home") {
+          flash2(`${NAMES[other(me)]} ${gx(other(me), "بنص هاي اللعبة، فدخلت معه.", "بنص هاي اللعبة، فدخلت معها.")}`);
+          return;
+        }
+        startGame2(g);
+      }, 2500);
+    };
+    db.doc("g/state").onSnapshot((sn) => {
+      if (!sn.metadata.fromCache || sn.exists) {
+        if (!sn.metadata.fromCache) {
+          live = true;
+          clearTimeout(to);
+          if (errMsg.startsWith("الاتصال")) errMsg = "";
+        }
+      }
+      S = sn.exists ? sn.data() : null;
+      if (!S && live) S = null;
+      render2();
+      openWanted();
+    }, fail);
+    for (const p of ["h", "l"]) {
+      db.doc("g/" + p).onSnapshot((sn) => {
+        P[p] = sn.exists ? sn.data() : null;
+        render2();
+      }, fail);
+      db.doc("g/sh_" + p).onSnapshot((sn) => {
+        SH[p] = sn.exists ? sn.data() : null;
+        render2();
+      }, fail);
+      db.doc("court/" + p).onSnapshot((sn) => {
+        CT[p] = sn.exists ? sn.data() : null;
+        render2();
+      }, fail);
+    }
+    db.doc("court/v").onSnapshot((sn) => {
+      CT.v = sn.exists ? sn.data() : null;
+      render2();
+    }, fail);
+    db.doc("g/draw").onSnapshot((sn) => {
+      D = sn.exists ? sn.data() : null;
+      render2();
+    }, fail);
+    const u = (n) => window.claude.use(n).catch(() => null);
+    for (const p of ["h", "l"]) db.doc("g/prof_" + p).onSnapshot((sn) => {
+      PROF[p] = sn.exists ? sn.data() : null;
+      render2();
+    }, () => {
+    });
+    db.collection("album").orderBy("ts", "desc").limit(300).onSnapshot((q) => {
+      ALBUM = q.docs.map((d) => __spreadValues({ id: d.id }, d.data())).filter((a) => okId(a.img));
+      if (lb >= ALBUM.length) lb = -1;
+      render2();
+    }, () => {
+    });
+    u("assets").then((x) => {
+      assets = x;
+      render2();
+    });
+    setTimeout(() => {
+      if (!idReady) {
+        idReady = true;
+        render2();
+      }
+    }, 4e3);
+    u("user").then(async (x) => {
+      userCap = x;
+      if (!me && x) {
+        try {
+          me = await x.isOwner() ? "h" : "l";
+        } catch (e) {
+        }
+      }
+      idReady = true;
+      if (room && me) room.presence({ p: me }).catch(() => {
+      });
+      render2();
+    });
+    u("room").then((r) => {
+      room = r;
+      if (!r) {
+        render2();
+        return;
+      }
+      if (me) r.presence({ p: me }).catch(() => {
+      });
+      r.onPeers((ch) => {
+        const was = online;
+        online = !!me && ch.peers.some((x) => !x.isMe && x.kind === "viewer" && x.presence && x.presence.p === other(me));
+        if (was !== online) {
+          lastHtml = "";
+          render2();
+        }
+      }, () => {
+      });
+      r.on("love", (m) => {
+        if (m.isMe) return;
+        const f = m.data && m.data.from;
+        if (me && f === other(me)) hearts2(f);
+      }, () => {
+      });
+      render2();
+    });
+    u("sample").then((x) => {
+      sample = x;
+      lastHtml = "";
+      render2();
+    });
+    u("tts").then((x) => {
+      tts = x;
+      lastHtml = "";
+      render2();
+    });
+    u("dictation").then((x) => {
+      dict = x;
+      if (!x) return;
+      x.onFinal(({ text }) => {
+        const a = $("ans");
+        if (a && S && S.game === "court") {
+          a.value = (a.value ? a.value.trimEnd() + " " : "") + text;
+        }
+        const p = $("part");
+        if (p) p.textContent = "";
+      });
+      x.onPartial(({ text }) => {
+        const p = $("part");
+        if (p) p.textContent = text;
+      });
+      x.onState(({ state }) => {
+        micState = state;
+        const m = $("mic");
+        if (m) m.textContent = state === "listening" ? "وقّف التسجيل ■" : "احكي بالصوت 🎙";
+      });
+      lastHtml = "";
+      render2();
+    });
+  })();
+}
+</script>
+</body>
+</html>
