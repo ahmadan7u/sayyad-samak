@@ -4,7 +4,7 @@ const SX = [-200, -100, 0, 100, 200], SZ = [-160, -60, 40, 140, 220], S = Math.s
 const seed = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const PK = 5.02; // بعد السيارة المصفوفة عن نص الشارع
 export function parked(W, info, veh) {
-  const R = seed(777), T = ['sedan', 'hatch', 'suv', 'hatch', 'sedan', 'van', 'pickup', 'sedan', 'hatch'], CC = [1, 6, 3, 2, 6, 0, 1, 5, 3, 6, 9, 4, 1], out = []; let n = 0;
+  const R = seed(777), T = ['sedan', 'hatch', 'suv', 'three', 'teal', 'van', 'pickup', 'lux', 'mini', 'hatch', 'coupe'], CC = [1, 6, 3, 2, 6, 0, 1, 5, 3, 6, 9, 4, 1], out = []; let n = 0;
   const add = (x, y, z, h) => { const t = T[R() * T.length | 0], c = COLORS[CC[R() * CC.length | 0]]; if (veh.some(v => Math.hypot(v.x - x, v.z - z) < 5)) return; out.push(mkVeh('r' + n++, t, c, x, y, z, h, { I: info[t], wh: R() * 3 | 0, own: 'x', pk: 1 })); };
   const row = (fx, a, b) => { for (let s = a + 19, run = 0; s < b - 18; s += 6.1) { if (run <= 0) run = R() < .3 ? 1 + (R() * 4 | 0) : -(1 + (R() * 5 | 0)); if (run > 0) { fx(s + R() * .5); run--; } else { run++; if (run === 0) run = 0; } } };
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) for (const d of [1, -1]) { if ((i === 0 && d < 0) || (i === 4 && d > 0)) continue; row(s => add(SX[i] + d * PK, 4, s, d > 0 ? Math.PI : 0), SZ[j], SZ[j + 1]); }

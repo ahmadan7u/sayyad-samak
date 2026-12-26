@@ -7,8 +7,10 @@ export const U = { uNs: { value: NS }, uQ: { value: 1 }, uRes: { value: new THRE
   uFogD: { value: .0011 }, uNight: { value: 0 }, uExp: { value: .62 }, uSH: { value: null }, uHM: { value: null }, uGL: { value: null }, uTex: { value: null }, uDS: { value: null }, uDM: { value: new THREE.Matrix4() }, uDK: { value: 0 }, uWet: { value: 0 }, uUnder: { value: 0 }, uStar: { value: 0 }, uMoon: { value: 0 }, uSun2: { value: V(0, 1, 0) },
   uHL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 0)) }, uHD: { value: [0, 1, 2, 3].map(() => V(0, 0, 1)) },
 };
+// التأثيرات مطفية من أول؟ بنشيلها من الشيدر كلياً (أسرع بكثير عالتلفونات الضعيفة)
+export const Q0 = (() => { try { return localStorage.getItem('hayat_q') === '0'; } catch (e) { return false; } })();
 export const CM = `precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform float uQ,uWet,uRk; uniform vec2 uRes; uniform vec4 uPool; uniform sampler2D uRf; uniform float uTime,uFogD,uNight,uExp,uDK,uUnder,uStar,uMoon; uniform vec4 uBed; uniform vec3 uCam,uSunD,uSun,uSky,uGnd,uZen,uHor,uGlow,uSun2; uniform sampler2D uSH,uHM,uGL,uNs; uniform sampler2DShadow uDS; uniform mat4 uDM; uniform vec4 uHL[4]; uniform vec3 uHD[4];
+${Q0 ? 'const float uQ=0.; uniform float uWet,uRk;' : 'uniform float uQ,uWet,uRk;'} uniform vec2 uRes; uniform vec4 uPool; uniform sampler2D uRf; uniform float uTime,uFogD,uNight,uExp,uDK,uUnder,uStar,uMoon; uniform vec4 uBed; uniform vec3 uCam,uSunD,uSun,uSky,uGnd,uZen,uHor,uGlow,uSun2; uniform sampler2D uSH,uHM,uGL,uNs; uniform sampler2DShadow uDS; uniform mat4 uDM; uniform vec4 uHL[4]; uniform vec3 uHD[4];
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);} float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return textureLod(uNs,(i+f+.5)/256.,0.).r;}
 vec3 skyb(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,1.-pow(1.-y,3.));float s=max(dot(normalize(vec3(d.x,d.y*.7,d.z)),normalize(vec3(uSun2.x,max(uSun2.y,.02)*.7,uSun2.z))),0.);return c+uGlow*(pow(s,5.)*.5+pow(s,60.)*.7)*(1.-y*.8);}
@@ -110,6 +112,8 @@ void main(){ vec3 N=normalize(vN),Vv=normalize(uCam-vP);
 }`;
 export const modelMat = () => new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: CM + MV, fragmentShader: FM + MF, side: THREE.DoubleSide });
 export const glassMat = () => new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: CM + MV, fragmentShader: FM + MF, defines: { GLASS: 1 }, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+// نسخة بعيدة من أي شبكة: بنجمع النقط القريبة ع بعض وبنشيل المثلثات اللي راحت. key بيميّز المادة والاتجاه
+export function cluster(ix, nv, at, key, cell) { const n = 1 << Math.ceil(Math.log2(nv * 2 + 2)), H = new Int32Array(n).fill(-1), K = new Int32Array(nv * 4), re = new Int32Array(nv).fill(-1), o = []; const rep = v => { if (re[v] >= 0) return re[v]; const a = Math.round(at(v, 0) / cell), b = Math.round(at(v, 1) / cell), c = Math.round(at(v, 2) / cell), d = key(v); let h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791) ^ Math.imul(d, 2654435761 | 0)) & (n - 1); for (;;) { const e = H[h]; if (e < 0) { H[h] = v; K[v * 4] = a; K[v * 4 + 1] = b; K[v * 4 + 2] = c; K[v * 4 + 3] = d; return re[v] = v; } if (K[e * 4] === a && K[e * 4 + 1] === b && K[e * 4 + 2] === c && K[e * 4 + 3] === d) return re[v] = e; h = (h + 1) & (n - 1); } }; for (let i = 0; i < ix.length; i += 3) { const a = rep(ix[i]), b = rep(ix[i + 1]), c = rep(ix[i + 2]); if (a !== b && b !== c && a !== c) o.push(a, b, c); } return new Uint16Array(o); }
 export const depthModel = () => new THREE.ShaderMaterial({ vertexShader: `void main(){gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position/1024.,1.);}`, fragmentShader: `void main(){gl_FragColor=vec4(1.);}`, side: THREE.DoubleSide });
 // ---------- الوقت: h من 0 إلى 24
 const K = [ // h, sun, sky, gnd, zen, hor, glow, exp, night

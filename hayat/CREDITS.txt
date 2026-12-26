@@ -1,1 +1,20 @@
-Characters: MakeHuman base mesh and community clothes assets (CC0). Motion: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu). Font: Changa (OFL, assets/changa-OFL.txt). three.js (MIT). City, vehicles, sounds: made for this game.
+Third-party assets used in this game
+
+Car models (10): "OpenX Assets" generic vehicles
+  sedan_1991, sedan_1994, sedan_1998, sedan_1999, hatchback_2007, hatchback_2011,
+  suv_1965, wagon_1980, van_1992, compact_2007
+  Authors: Daniel Zhabotinsky, Dogan Ulus
+  Source: https://github.com/bounverif/openx-assets
+  Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (project files also MPL-2.0, https://mozilla.org/MPL/2.0/)
+  Changes: simplified, recoloured, materials replaced, converted to the game's own format.
+
+Sports car: "Car Concept"
+  Artist: Eric Chadwick. (c) 2024 Darmstadt Graphics Group GmbH
+  Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+  Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: simplified, recoloured, logos and textures removed, converted to the game's own format.
+
+People and clothes: made with MakeHuman / MPFB assets (CC0).
+Movement: CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (created with funding from NSF EIA-0196217).
+Font: Changa, SIL Open Font License 1.1 (assets/changa-OFL.txt).
+Code library: three.js (MIT). City, police/taxi parts, plane, boat and sounds: made for this game.
