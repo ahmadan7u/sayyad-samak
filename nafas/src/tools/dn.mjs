@@ -1,0 +1,1 @@
+import {World} from '/home/user/nafas/src/world.js'; const W=new World(1); const h=W.homes[3]; console.log(h.b.nodes.slice(0,3),h.b.edges.slice(0,3),h.b.door,h.b.inside,h.x,h.z,h.b.wp(0,0,0),W.trees.length); for(const n of Object.getOwnPropertyNames(World.prototype))console.log(n,World.prototype[n].length)

@@ -1,0 +1,7 @@
+// تدريب كامل بأزرار حقيقية
+__t.training(); const S=__t.S,me=__t.me; adv(.8); await snap('d1');
+const go=(x,z,t)=>{ for(let i=0;i<t*20;i++){ const y=Math.atan2(x-me.x,z-me.z); __t.look.yaw=y; if(Math.hypot(x-me.x,z-me.z)<.5)break; __t.joy=[0,1]; adv(.05); } __t.joy=[0,0]; };
+const tx=()=>document.querySelector('#tu').children[0].textContent; const it=[...S.items.values()][0]; log(tx()); go(it.x,it.z,.9); log(tx()); __t.look.yaw+=1.3; adv(.1);__t.look.yaw-=1.3; adv(.2); log(tx()); go(it.x,it.z,4); adv(.5); await snap('d2'); log('list',document.querySelector('#ls').innerText.replace(/\n/g,'|'),JSON.stringify(me.inv),!!me.guns[0]);
+const b=document.querySelector('#ls button'); b&&b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); adv(1); log(tx(),me.guns[0]&&me.guns[0].n); S.reload(me); adv(1); await snap('d3'); adv(2.2); log(tx(),me.guns[0].n);
+for(const e of S.A.filter(a=>a.dummy)){ for(let i=0;i<8&&e.alive;i++){ const c=__view.cam.position; __t.look.yaw=Math.atan2(e.x-c.x,e.z-c.z); __t.look.pitch=Math.atan2(e.y+1.2-c.y,Math.hypot(e.x-c.x,e.z-c.z)); __t.ads=1; adv(.4,.05); __t.fire=1; adv(.3,.033); __t.fire=0; } if(e.hc===1){adv(.1);await snap('d4');} log('dummy',e.alive,e.hp); if(me.guns[0].n<8){S.reload(me);adv(3);} }
+__t.ads=0; adv(1.2); await snap('d5'); log(tx()); S.setStance(me,1); adv(.6); log(tx(),me.hp); S.setStance(me,0); S.heal(me,'aid'); adv(1.5); await snap('d6'); adv(6); log(tx(),me.hp); await snap('d7');

@@ -1,0 +1,4 @@
+// أداء: عدد الأوامر والمثلثات بأماكن مختلفة
+__t.start(0,4,1); const S=__t.S,me=__t.me,R=__view.r; R.info.autoReset=false; const m=(n)=>{ R.info.reset(); const a=[]; for(let i=0;i<8;i++){__t.look.yaw=i*.785; R.info.reset(); adv(.034); a.push([R.info.render.calls,R.info.render.triangles/1000|0]);} a.sort((x,y)=>x[1]-y[1]); log(n,'calls',a.map(x=>x[0]).join(),'ktri',a.map(x=>x[1]).join()); };
+m('plane'); S.plane.on=0; me.mode='ground'; const put=(x,z)=>{me.x=x;me.z=z;me.y=__W.ground(x,z,99);me.rx=undefined;me.vx=me.vz=0;}; const L=__W.homes; for(const i of [0,20,40,60,80]){const h=L[i],w=h.b.wp(0,0,h.d/2+6); put(w[0],w[2]); let j=0; for(const a of S.A)if(a.bot&&j<8){a.dummy=1;a.mode='ground';a.x=w[0]+Math.sin(j)*14;a.z=w[2]+Math.cos(j)*14;a.y=__W.ground(a.x,a.z,99);a.rx=undefined;j++;} adv(.3); m(h.t+' '+i);} put(0,0); adv(.2); m('mid');
+const t0=performance.now(); for(let i=0;i<120;i++){S.step(1/60);} log('sim ms/step',(performance.now()-t0)/120);

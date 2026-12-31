@@ -1,0 +1,1 @@
+import * as m from '../src/rig.js'; import fs from 'fs'; const A='/home/user/nafas/assets/'; const b=fs.readFileSync(A+'anim.bin');m.setAnim(JSON.parse(fs.readFileSync(A+'anim.json')),b.buffer.slice(b.byteOffset,b.byteOffset+b.length));m.setPeople(JSON.parse(fs.readFileSync(A+'ch/people.json'))); export const info=JSON.parse(fs.readFileSync(A+'props.json')).i; export {m};

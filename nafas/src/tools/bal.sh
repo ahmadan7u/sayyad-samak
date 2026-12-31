@@ -1,0 +1,4 @@
+#!/bin/bash
+# متوسط المركز والفوز لكل مستوى: ./bal.sh [عدد المباريات لكل عملية]
+cd "$(dirname "$0")"; n=${1:-6}; for lv in ${LV:-0 1 2}; do for k in 0 1 2 3; do node bal.mjs $lv $((100+k*n)) $((100+(k+1)*n)) > /tmp/bal_$$_$k & done; wait; cat /tmp/bal_$$_[0-3] | node -e "
+const L=require('fs').readFileSync(0,'utf8').trim().split('\n').flatMap(x=>JSON.parse(x)); const m=i=>L.reduce((a,b)=>a+b[i],0)/L.length, r=L.map(x=>x[0]).sort((a,b)=>a-b); console.log('lv',$lv,'n',L.length,'rank avg',m(0).toFixed(1),'median',r[r.length>>1],'win',L.filter(x=>x[0]===1).length,'top10',L.filter(x=>x[0]<=10).length,'kills',m(1).toFixed(1),'dmg',m(5)|0,'shots',m(4)|0,'gun at',m(6)|0,'lived s',m(2)|0,'early deaths(<90s)',L.filter(x=>x[2]<90).length, 'by', [...new Set(L.map(x=>x[3]))].map(k=>k+':'+L.filter(x=>x[3]===k).length).join(' '))"; done

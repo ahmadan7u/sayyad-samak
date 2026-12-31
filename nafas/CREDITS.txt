@@ -1,0 +1,6 @@
+آخر نَفَس
+- Bodies, faces and clothes: MakeHuman assets (CC0), via vrm-avatar-maker.
+- Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+- Engine: three.js (MIT License, Copyright 2010-2024 three.js authors).
+- Font: IBM Plex Sans Arabic (SIL Open Font License 1.1), see assets/plex-OFL.txt.
+- Weapons, map, textures, sounds and code: made for this game.
