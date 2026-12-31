@@ -1,0 +1,4 @@
+// تفصيل القدم بكل مرحلة من الخطوة: ارتفاع وسرعة. node slide2.mjs [سرعة] [ركض 0/1] [HZ]
+import {m,info} from './rt.mjs'; const sp=+(process.argv[2]||6.3), sr=+(process.argv[3]??1), HZ=+(process.argv[4]||60), tag=process.argv[5]||'h'; const r=new m.Rig(tag,.2); const st={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:sp,stance:0,gun:info.ar,aim:0,ads:0,sprint:!!sr}; const B=Array.from({length:20},()=>[0,0,0,0,0,0]); let lp=null;
+for(let i=0;i<HZ*8;i++){ st.z+=st.vz/HZ; r.update(st,1/HZ,()=>0,1); const f=r.j(4),a=r.j(3); if(i>HZ*2&&lp){ const b=B[Math.floor(r.ph*20)%20]; b[0]++; b[1]+=f[1]; b[2]+=(f[2]-lp[0][2])*HZ; b[3]+=a[1]; b[4]+=(a[2]-lp[1][2])*HZ; b[5]+=(r.lk?r.lk[0]?.w??r.lk[0]??0:0); } lp=[f,a]; }
+console.log('سرعة',sp,'ph | ارتفاع المشط | سرعته | ارتفاع الكاحل | سرعته'); B.forEach((b,i)=>b[0]&&console.log((i/20).toFixed(2),(b[1]/b[0]).toFixed(3),(b[2]/b[0]).toFixed(2),(b[3]/b[0]).toFixed(3),(b[4]/b[0]).toFixed(2)));

@@ -1,7 +1,7 @@
 # الأسلحة والأغراض: تصاميم أصلية. الأصل = قبضة الإيد اليمين، z لقدام، y لفوق، x يسار
 import json, sys
 from mesh import *
-MT=dict(metal=0,poly=1,wood=2,rubber=3,glass=4,cloth=5,paint=6,glow=7)
+MT=dict(metal=0,poly=1,wood=2,rubber=3,glass=4,cloth=5,paint=6,glow=7,nylon=8)
 # لون + مادة
 K=lambda r,g,b,m='metal':(r/255,g/255,b/255,MT[m]/255)
 GM=K(52,54,58); DK=K(34,35,38); ST=K(120,122,126); PB=K(38,39,41,'poly'); TAN=K(128,108,76,'poly'); OD=K(74,78,56,'poly'); WD=K(126,72,38,'wood'); WD2=K(104,64,38,'wood'); RB=K(26,26,28,'rubber'); BR=K(176,136,62); GL=K(30,60,90,'glass'); RD=K(170,36,28,'paint')
@@ -45,6 +45,7 @@ def curvemag(c,z,y0,L,w,d,cv,n=6,tilt=0,rib=True):
     e=F[-1]; g=B[-1]; rbox(m,(0,(e[1]+g[1])/2,(e[0]+g[0])/2),(w+.004,.009,d+.005),c,.002,Rx(math.atan2(e[1]-g[1],e[0]-g[0]))); 
     lathe(m,(0,y0+.004,z-d*.3),[(0,.0042),(d*.45,.0042),(d*.62,.001)],BR,2,8); return m
 def Rx(a): c,s=math.cos(-a),math.sin(-a); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
+def Ry(a): c,s=math.cos(a),math.sin(a); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
 def save(n,parts,**info): OUT.update({n+('_'+p if p else ''):m for p,m in parts.items()}); INFO[n]=info
 # ---- 1 عاصفة: بندقية 5.56 حديثة
 m=M(); extr(m,[(-.055,.030),(.150,.030),(.150,.012),(.118,.006),(.115,-.030),(.066,-.030),(.062,.004),(-.055,.004)],-.0145,.0145,GM,.003); extr(m,[(-.070,.030),(.170,.030),(.170,.066),(.10,.070),(-.060,.070),(-.074,.058)],-.0135,.0135,GM,.003)
@@ -133,28 +134,77 @@ for s in(-1,1):
     rbox(m,(s*.74,.62,0),(.05,.16,.62),GM,.012)
 for z in(-.42,0,.42): rbox(m,(0,.06,z),(1.5,.12,.12),WD,.01)
 save('drop',{'':m})
-# مظلة: قبة مستطيلة بخلايا + حبال
-m=M(); nx,nz=22,7; V=[];Cc=[]
-for lay in(0,1):
-    for j in range(nz):
-        for i in range(nx+1):
-            u=i/nx*2-1; v=j/(nz-1); a=u*.98; r=5.0; th=(.42*math.sin(math.pi*min(1,v*1.25+.12))**.8)*(1-abs(u)**4*.6)*(1 if lay else .12); th*=(.86+.14*abs(math.cos(i*math.pi/2))); x=math.sin(a)*(r+th); y=math.cos(a)*(r+th)+1.35; V.append([x,y,(.5-v)*2.5+.35]); q=i//2%3; Cc.append(K(196,84,44,'cloth') if q==0 else K(222,206,168,'cloth') if q==1 else K(70,88,92,'cloth'))
-n1=(nx+1)*nz; t=grid(nx+1,nz); m.add(V,np.concatenate([t+n1,t[:,::-1]]),np.array(Cc))
-for i in range(0,nx+1,4):
-    for j in(0,3,6): s=1 if i>nx/2 else -1; tube(m,[(s*.21,2.02,.02),V[j*(nx+1)+i]],.006,K(210,205,190,'cloth'),3)
-save('chute',{'':m})
-# طيارة شحن
-m=M(); PL=K(108,114,112,'paint'); P2=K(84,90,90,'paint'); sg=20
-lathe(m,(0,0,0),[(-14.5,.35),(-13,.75),(-9.5,1.55),(-6,2.05),(6,2.1),(9.5,1.95),(11.6,1.45),(12.8,.75),(13.2,.2)],PL,2,sg); 
-for s in(-1,1):
-    V=[[s*1.2,1.75,3.0],[s*1.2,1.75,-.9],[s*16.5,2.25,1.5],[s*16.5,2.25,-.2],[s*1.2,2.2,2.0],[s*16.5,2.42,1.0]]; t=[[0,2,5],[0,5,4],[4,5,3],[4,3,1],[0,1,3],[0,3,2],[2,3,5]]; m.add(V,t if s>0 else [q[::-1] for q in t],PL)
-    for x in(4.4,8.6): lathe(m,(s*x,1.55,2.9),[(-3.2,.12),(-1.6,.52),(1.2,.62),(1.9,.42),(2.4,.08)],P2,2,14); lathe(m,(s*x,1.55,4.85),[(0,1.75),(.03,1.75)],K(60,62,64,'glass'),2,24)
-    V=[[0,1.2,-11.2],[0,1.2,-13.9],[s*5.4,1.45,-12.4],[s*5.4,1.45,-13.8],[0,1.45,-12.2]]; t=[[0,2,4],[4,2,3],[4,3,1],[0,1,3],[0,3,2]]; m.add(V,t if s>0 else [q[::-1] for q in t],PL)
-extr(m,[(-9.6,1.6),(-12.9,6.0),(-14.4,6.0),(-14.0,.9)],-.14,.14,P2,.08); 
-for i in range(-2,3): rbox(m,(i*.42,1.25,11.5-abs(i)*.30),(.36,.42,.5),K(30,40,48,'glass'),.05)
-for s in(-1,1):
-    for i in range(6): rbox(m,(s*2.02,.55,-4+i*2.0),(.12,.40,.34),K(30,40,48,'glass'),.05)
-rbox(m,(0,-1.2,-9.2),(2.3,.2,3.6),K(40,42,44,'paint'),.05,Rx(.45)); save('plane',{'':m})
+# مظلة هوا مضغوط: 9 خلايا منفوخة، فتحات أمامية غامقة، حبال من كل ضلع للمنزلق، وأحزمة للكتف
+m=M(); NC=9; SG=4; r0=5.2; A0=.80; ORG=K(204,92,44,'nylon'); SAN=K(226,212,176,'nylon'); DKG=K(58,74,80,'nylon'); INS=K(26,24,24,'nylon'); LN=K(214,210,198,'nylon')
+TOPV=[.055,.10,.17,.27,.40,.55,.72,.88,1.0]; BOTV=[.0,.12,.30,.55,.80,1.0]
+def foil(v): return .54*5*.20*(2.969*math.sqrt(v)-1.26*v-3.516*v*v+2.843*v**3-1.015*v**4)
+def cp(u,v,h):
+    # u على طول المظلة (-1..1)، v من الأنف للذيل، h ارتفاع فوق السطح
+    a=u*A0; ch=2.75-.55*abs(u)**2.4; z=(.42-v)*ch+.30-.10*abs(u)**3; R=r0+h; return [math.sin(a)*R,math.cos(a)*R+1.05-.10*abs(u)**2,z]
+PAT=[DKG,ORG,SAN,SAN,ORG,SAN,SAN,ORG,DKG]
+def chute(SG,TOPV,BOTV,HV,far):
+    m=M()
+    for c in range(NC):
+        u0=c/NC*2-1; du=2/NC; col=PAT[c]; tw=1-.35*abs((c+.5)/NC*2-1)**3
+        for half in range(HV):
+            U=[u0+du*(half+k/SG)/HV for k in range(SG+1)]; bl=[math.sin(math.pi*k/SG) for k in range(SG+1)]
+            V=[cp(u,v,(foil(v)+.085*bl[k]*(1-v*.55))*tw) for v in TOPV for k,u in enumerate(U)]; m.add(V,grid(SG+1,len(TOPV))[:,::-1],np.array([[q*(1.0-.07*(1-bl[k])) for q in col[:3]]+[col[3]] for v in TOPV for k,u in enumerate(U)]))
+            V=[cp(u,v,-.035*bl[k]) for v in BOTV for k,u in enumerate(U)]; m.add(V,grid(SG+1,len(BOTV)),np.array([[q*(.92-.10*(1-bl[k])) for q in col[:3]]+[col[3]] for v in BOTV for k,u in enumerate(U)]))
+            V=[cp(u,.055,(foil(.055)+.085*bl[k])*tw) for k,u in enumerate(U)]+[cp(u,.035,.02-.035*bl[k]) for k,u in enumerate(U)]; m.add(V,grid(SG+1,2),INS)
+    for s_ in(-1,1): # جناح الثبات عالأطراف
+        V=[cp(s_,.10,0),cp(s_,.55,0),cp(s_,.98,0)]; lo=[[p[0]+s_*.10,p[1]-d,p[2]] for p,d in zip(V,(.34,.42,.10))]; t=[[0,1,4],[0,4,3],[1,2,5],[1,5,4]]; m.add(V+lo,t+[q[::-1] for q in t],DKG)
+    for i in range(0,NC+1,3 if far else 1):
+        u=i/NC*2-1; s_=1 if u>0 else -1
+        for v,zz in(((.36,.05),) if far else ((.10,.13),(.36,.05),(.62,-.05),(.90,-.13))): tube(m,[cp(u,v,-.01),(s_*(.27+.03*abs(u)),3.12,zz)],.012 if far else .0045,LN,3)
+    if far:
+        for s_ in(-1,1): tube(m,[(s_*.275,3.12,0),(s_*.185,1.47,-.02)],.018,K(52,54,46,'poly'),3)
+        return m
+    rbox(m,(0,3.12,0),(.60,.012,.34),ORG,.004)
+    for s_ in(-1,1):
+        for z in(-.12,.12): tube(m,[(s_*.275,3.12,z),(s_*.235,2.25,z*.45),(s_*.185,1.47,z*.35-.02)],.013,K(52,54,46,'poly'),4)
+        tube(m,[(s_*.27,3.10,-.13),(s_*.235,2.06,-.04)],.004,LN,3); lathe(m,(s_*.232,2.05,-.03),[(-.05,.012),(.05,.012)],K(176,46,34,'poly'),0,6)
+    return m
+save('chute',{'':chute(SG,TOPV,BOTV,2,0)}); save('chutel',{'':chute(1,[.055,.27,.62,1.0],[.0,1.0],1,1)})
+# طيارة شحن بأربع محركات: جسم مدوّر، جناح بمقطع هوائي، بوابة خلفية مفتوحة. الشفرات غرض لحالها (blade) لأنها بتلف
+m=M(); PL=K(120,126,124,'paint'); P2=K(82,90,88,'paint'); P3=K(150,154,150,'paint'); DG=K(36,40,44,'paint'); sg=28
+PR=[(-14.6,.42,1.55),(-13.4,.80,1.25),(-11.4,1.28,.78),(-9.2,1.72,.36),(-7,1.98,.10),(-4.5,2.1,0),(0,2.12,0),(4,2.12,0),(7,2.10,0),(9.2,2.0,-.05),(10.8,1.72,-.18),(12.0,1.30,-.36),(12.9,.80,-.50),(13.4,.30,-.58)]
+V=[];Cc=[]
+for z,r,y in PR:
+    for i in range(sg):
+        a=i/sg*2*math.pi; x,yy=math.cos(a)*r,math.sin(a)*r; V.append([x,yy*(1 if yy>0 else .94)+y,z]); Cc.append(P2 if yy>.35*r else PL if yy>-.45*r else P3)
+m.add(V,grid(sg,len(PR),True),np.array(Cc)); m.add([[math.cos(i/sg*2*math.pi)*.42,math.sin(i/sg*2*math.pi)*.42+1.55,-14.6] for i in range(sg)]+[[0,1.55,-14.6]],[[(i+1)%sg,i,sg] for i in range(sg)],P2)
+AF=[(0,.0),(.03,.045),(.12,.082),(.30,.10),(.55,.078),(.80,.040),(1.0,.006),(.80,-.012),(.55,-.030),(.30,-.040),(.12,-.034),(.03,-.020)]
+def wing(rt,tp,c0,c1,th,col,s_,ns=6,vert=False):
+    V=[];n=len(AF)
+    for k in range(ns+1):
+        t=k/ns; p=[rt[i]+(tp[i]-rt[i])*t for i in range(3)]; c=c0+(c1-c0)*t
+        for q,h in AF:
+            hh=h*c*th*10; V.append([p[0]+hh,p[1],p[2]-q*c] if vert else [s_*p[0],p[1]+hh,p[2]-q*c])
+    t=grid(n,ns+1,True); t=t[:,::-1] if (s_>0)!=vert else t; e=[[ns*n+i,ns*n+(i+1)%n,ns*n+n//2] for i in range(n)]; m.add(V,np.concatenate([t,np.array(e),np.array(e)[:,::-1]]),col)
+for s_ in(-1,1):
+    wing((1.0,1.92,3.3),(17.2,2.55,2.3),4.9,2.3,.12,P2,s_,8)
+    rbox(m,(s_*1.95,-1.35,.4),(.95,1.05,6.4),PL,.42) # حاضن العجلات
+    for z in(-1.2,.2,1.6): lathe(m,(s_*2.05,-2.05,z),[(-.22,.50),(-.16,.62),(.16,.62),(.22,.50)],K(26,26,27,'rubber'),0,16)
+    for x,y in((5.0,2.0),(9.6,2.18)):
+        lathe(m,(s_*x,y-.18,2.4),[(-2.9,.10),(-2.2,.34),(-1.2,.55),(.6,.66),(2.0,.64),(2.7,.52),(2.95,.36)],PL,2,18); rbox(m,(s_*x,y-.62,4.55),(.56,.34,.9),DG,.10); lathe(m,(s_*x+s_*.36,y-.10,.55),[(-1.4,.10),(-.3,.15)],DG,2,8)
+    wing((.3,1.55,-10.9),(6.4,1.80,-11.7),3.1,1.6,.09,P2,s_,4)
+    for i in range(7): lathe(m,(s_*2.02,.62,-5.4+i*1.75),[(s_*.02,.20),(s_*.085,.20)] if s_>0 else [(s_*.085,.20),(s_*.02,.20)],K(20,26,34,'glass'),0,12)
+    rbox(m,(s_*2.05,.0,7.6),(.10,1.7,.86),DG,.02); rbox(m,(s_*2.075,.0,7.6),(.08,1.58,.74),PL,.02)
+    extr(m,[(-3.2,1.95),(2.4,1.95),(1.2,2.62),(-2.2,2.62)],s_*.9-.6,s_*.9+.6,P2,.2)
+wing((0,1.7,-10.0),(0,8.2,-12.9),4.9,2.1,.10,P2,1,6,True); wing((0,6.6,-12.3),(0,8.22,-12.95),2.55,2.08,.102,K(196,92,44,'paint'),1,2,True)
+for i in range(5):
+    a=(i-2)*.42; rbox(m,(math.sin(a)*1.52,.52,10.95+math.cos(a)*.72-.35),(.60,.56,.10),K(20,28,38,'glass'),.03,Ry(a)@Rx(-.50))
+for i in(-1,1): rbox(m,(i*.42,-1.02,12.05),(.50,.34,.10),K(20,28,38,'glass'),.03,Rx(.35))
+rbox(m,(0,-1.02,-8.6),(2.5,.16,4.4),DG,.05,Rx(.30)); rbox(m,(0,.35,-10.7),(2.1,.14,2.6),DG,.04,Rx(-.62)) # البوابة
+for y,z in((2.2,6.2),(2.2,-2.5)): rbox(m,(0,y+.12,z),(.05,.5,.55),DG,.02)
+save('plane',{'':m})
+m=M(); lathe(m,(0,0,0),[(-.10,.30),(.12,.30),(.34,.22),(.50,.08),(.54,.01)],K(150,152,150,'metal'),2,14)
+for k in range(4):
+    a=k*math.pi/2; V=[]; 
+    for r,c,tw in((.24,.16,1.0),(.6,.34,.75),(1.1,.40,.55),(1.6,.34,.42),(1.95,.20,.35)):
+        for q in(-.5,.5): x,z=r,0; w=q*c; p=[math.cos(tw)*w,r,math.sin(tw)*w]; V.append([p[0]*math.cos(a)-p[1]*math.sin(a),p[0]*math.sin(a)+p[1]*math.cos(a),p[2]+.05])
+    t=grid(2,5); m.add(V,np.concatenate([t,t[:,::-1]]),np.array([K(34,35,37,'paint')]*8+[K(212,170,60,'paint')]*2))
+save('blade',{'':m})
 # ---- حفظ
 blob=b'';J={}
 lim=8.0 

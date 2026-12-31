@@ -1,0 +1,3 @@
+// تغيير درجة الرسم والظلال والعشب والألوان وإنت بتلعب
+const C=__t.cfg; __t.start(0,4,0); const S=__t.S,me=__t.me,L=__t.look; S.plane.on=0; S.o.free=1; for(const a of S.A) if(a.bot){a.dummy=1;a.mode='ground';a.x=500;a.z=500;a.y=-5;a.alive=0;} me.mode='ground'; me.x=-60; me.z=-20; me.y=__W.ground(-60,-20,99); me.rx=undefined; me.guns=[{k:'ar',n:30,sc:null,supp:0,ext:0},null,null]; me.cur=0; L.pitch=-.05; adv(.5); const q=__t.view.q;
+for(const G of q?[2,3]:[0,1]){ C.g=G; __t.apply('gfx'); __t.tick(.03); log('level',G,'shadow',__t.view.sh.size,'span',__t.view.span,'grass',__t.view.sc.gr.count,'scale',__t.gs); await snap('v_'+G); } C.g=q?2:0; C.sh=0; __t.apply('gfx'); adv(.1); await snap('v_nosh'+q); C.sh=2; __t.apply('gfx'); adv(.1); await snap('v_sh2'+q);

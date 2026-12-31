@@ -1,0 +1,2 @@
+// شاشة الفوز وشاشة الخسارة
+__t.start(0,4,0); const S=__t.S,me=__t.me; S.plane.on=0; me.mode='ground'; me.x=-60;me.z=-140;me.y=__W.ground(-60,-140,99);me.rx=undefined; me.kills=3; me.dmg=251; adv(.3); for(const a of S.A) if(a!==me&&a.alive){ a.mode='ground'; S.kill(a,null,'zone',null,0,1); } for(let i=0;i<40;i++)__t.tick(.05); await wait(300); for(let i=0;i<60;i++)__t.tick(.05); await wait(3800); for(let i=0;i<10;i++)__t.tick(.05); await snap('end_win'); log(document.querySelector('#pop').innerHTML.slice(0,600));
