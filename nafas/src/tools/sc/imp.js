@@ -1,0 +1,3 @@
+// مقارنة الشجر القريب بالبعيد (نفس المكان، مرة مجسم ومرة صورة)
+const { view } = __t; await wait(300); __t.start(0, 5, 0); const S = __t.S, me = __t.me; document.querySelector('#hud').style.display = 'none'; const W = window.__W; me.mode = 'ground';
+for (const [n, x, y, z, tx, ty, tz] of [['a', -420, 30, -700, -380, 20, -560], ['b', -120, 12, 60, -240, 2, 0]]) for (const [k, im, tr] of [['near', 400, 400], ['imp', 25, 20]]) { view.sc.o = { ...view.sc.o, imp: im, tree: tr, mid: 300 }; view.sc.kz = 0; me.x = me.rx = x; me.z = me.rz = z + 5; me.y = me.ry_ = W.terr(x, z + 5); const p = [x, W.terr(x, z) + y, z], l = [tx, W.terr(tx, tz) + ty, tz]; for (let i = 0; i < 2; i++) view.frame(S, me, .016, { cam: { p, l, sh: 0 }, fov: 50 }); await snap('im_' + n + k); }

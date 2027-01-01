@@ -1,0 +1,2 @@
+// بس فحص: بيفتح، بيبلش مباراة، وبيمشي 3 ثواني
+await wait(300); log('menu', document.querySelector('#mL').innerText.replace(/\n/g, ' | '), '//', document.querySelector('#mS').innerText.replace(/\n/g, ' | ')); await snap('b0_menu'); __t.start(0, 5, 0); const S = __t.S, me = __t.me; adv(1); log('mode', me.mode, 's', S.plane.s | 0, 'ctx', __t.ctx.map(c => c[0]).join()); adv(5); log('s', S.plane.s | 0, 'ctx', __t.ctx.map(c => c[0]).join()); await snap('b0_plane'); __t.act(); adv(2.5); log(me.mode, me.alt | 0, me.vy.toFixed(1)); await snap('b0_dive'); 

@@ -1,0 +1,11 @@
+// برج الرجعة، صندوق الإمداد، القصف، انفجار سيارة
+await wait(300); __t.start(0, 11, 0); const S = __t.S, me = __t.me; go(.5); S.plane.on = 0; for (const a of S.A) if (a.bot) { a.dummy = 1; a.mode = 'ground'; a.x = 1000; a.z = -1000 + a.id * 3; a.y = __W.ground(a.x, a.z, 300); }
+const put = (x, z, yaw, pit) => { me.mode = 'ground'; me.x = x; me.z = z; me.y = __W.ground(x, z, 400); me.px = x; me.py = me.y; me.pz = z; me.rx = undefined; me.vx = me.vy = me.vz = 0; __t.look.yaw = yaw; __t.look.pitch = pit; adv(.1); document.querySelector('#ms').textContent = ''; };
+const r = __W.rec[1]; log('rec', __W.rec.map(q => q.map(v => Math.round(v)).join('/')).join(' ')); let bx = 0, bz = 0; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, x = r[0] + Math.sin(a) * 34, z = r[2] + Math.cos(a) * 34; if (__W.ground(x, z, 400) - __W.terr(x, z) < .3 && __W.sees([x, __W.terr(x, z) + 1.6, z], [r[0], r[1] + 3, r[2]])) { bx = x; bz = z; break; } }
+put(bx, bz, Math.atan2(r[0] - bx, r[2] - bz), .02); adv(.3); await snap('e_tower'); put(r[0] + Math.sin(me.yaw + 3.14) * 5, r[2] + Math.cos(me.yaw + 3.14) * 5, Math.atan2(r[0] - bx, r[2] - bz), .05); adv(.3); await snap('e_tower2');
+// إمداد
+S.zone.nx = me.x; S.zone.nz = me.z; S.zone.nr = 60; S.airdrop(); const D = S.drop; log('drop', D.x | 0, D.z | 0); const a = Math.atan2(D.x - me.x, D.z - me.z); put(D.x - Math.sin(a) * 26, D.z - Math.cos(a) * 26, a, .5); go(5.4); __t.look.pitch = .9; adv(.5); await snap('e_plane'); go(12); __t.look.pitch = .55; adv(.3); await snap('e_drop'); go(18); __t.look.pitch = -.05; adv(.3); await snap('e_box');
+// قصف
+me.hp = 100; S.redAt(me.x, me.z, 5); const B = S.red.B; B.forEach((b, i) => { b[1] = me.x + Math.sin(a) * (22 + i * 9); b[2] = me.z + Math.cos(a) * (22 + i * 9); b[0] = 9 + i * .5; }); adv(.2); log('msg', document.querySelector('#ms').innerText.replace(/\n/g, ' ')); go(8.9); adv(.45); await snap('e_red'); adv(.5); await snap('e_red2'); go(20);
+// سيارة
+const v = S.cars.find(c => c.k === 'pickup'); const h = v.h + .6; put(v.x - Math.sin(h) * 11, v.z - Math.cos(h) * 11, h, -.08); S.hitCar(v, v.hp - 60, null); adv(1.2); await snap('e_burn'); S.blow(v); adv(.16); await snap('e_blow'); adv(2.5); await snap('e_wreck');

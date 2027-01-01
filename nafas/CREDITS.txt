@@ -5,7 +5,11 @@
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- Car bodies (4 shapes): "OpenX Assets" generic vehicles, by Daniel Zhabotinsky, Dogan Ulus and contributors, https://github.com/bounverif/openx-assets
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+  Changed for this game: simplified to several detail levels, merged into one file, new paint, rust, dust and materials, seats and steering moved for our people, rusty wrecks made from them.
+- Surface photos (ground, rock, bark, leaves, grass, walls, metal, wood): ambientCG, https://ambientcg.com (CC0 1.0, no credit needed, thank you anyway). Mixed, recoloured and shrunk.
 - Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - Engine: three.js (MIT License, Copyright 2010-2024 three.js authors).
 - Font: IBM Plex Sans Arabic (SIL Open Font License 1.1), see assets/plex-OFL.txt.
-- Weapons, parachute, plane, map, textures, sounds and code: made for this game.
+- Weapons, parachute, plane, island, buildings, sounds and code: made for this game.

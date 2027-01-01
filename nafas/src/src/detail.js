@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { U, V, mat, NS } from './gfx.js';
 import { mul, qr, ad, qax } from './rig.js';
-import { HF } from './world.js';
+import { HF, SZ } from './world.js';
 const R = k => (Math.random() - .5) * k, QY = a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)], QX = a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], sst = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // نفس ضجة الشيدر بالضبط، عشان نعرف وين التراب ووين العشب
 const ND = NS.image.data, na = (i, j) => ND[((j & 255) << 8) | (i & 255)] / 255, vj = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (na(i, j) * (1 - u) + na(i + 1, j) * u) * (1 - v) + (na(i, j + 1) * (1 - u) + na(i + 1, j + 1) * u) * v; };
 // شو تحت الرجل: g عشب، d تراب، s رمل، c حجر وبلاط، w خشب، m حديد، a مي. [نوع، ارتفاع، بيت؟]
 export function floorAt(W, sc, x, z, y) { const [m, g] = W.surf(x, z, y); if (m !== 100) return [m === 8 || m === 11 ? 'w' : m === 9 ? 'm' : 'c', g, 1]; return [soil(W, sc, x, z, g), g, 0]; }
-export function soil(W, sc, x, z, g) { if (g < -.03) return 'a'; const n1 = vj(x * .09, z * .09); if (sst(2.3, 1.2, g + (n1 - .5) * .9) > .5) return 's'; const n2 = vj(x * .31, z * .31), S = sc.mapS, k = (Math.floor((z + HF) / 1200 * S) * S + Math.floor((x + HF) / 1200 * S)) * 4, D = sc.mapD, r = (D[k + 1] || 0) / 255, c = (D[k + 2] || 0) / 255; if (sst(.35, .65, c + (n2 - .5) * .3) > .5) return 'c'; const sl = W.slope(x, z); if (1 - 1 / Math.sqrt(1 + sl * sl) > .24) return 'c'; const dt = Math.max(Math.min(1, Math.max(0, r * 1.5 - .25 + (r > .02 ? (n2 - .5) * .7 : 0))), sst(.60, .74, n1 * .55 + n2 * .45) * .75); return dt > .42 ? 'd' : 'g'; }
+export function soil(W, sc, x, z, g) { if (g < -.03) return 'a'; if (sst(2.45, 1.35, g + (vj(x * .09, z * .09) - .5) * 1.1) > .5) return 's'; const S = sc.mapS, q = v => Math.max(0, Math.min(S - 1, Math.floor((v + HF) / SZ * S))), k = (q(z) * S + q(x)) * 4, D = sc.mapD; if (D[k + 2] > 128 || D[k + 1] > 128) return 'c'; const sl = W.slope(x, z); if (1 - 1 / Math.sqrt(1 + sl * sl) > .20) return 'c'; return D[k] > 126 ? 'd' : 'g'; }
 export const gnorm = (W, x, z) => { const e = .3, a = W.terr(x - e, z) - W.terr(x + e, z), b = W.terr(x, z - e) - W.terr(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; };
 const quad = max => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const inst = (g, n, k = 4) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
@@ -62,7 +62,7 @@ const uMo = { value: new THREE.Vector2(1, 1) };
 export class Motes {
   constructor(scene, max = 180) { const g = this.g = quad(), a = inst(g, max); for (let i = 0; i < max * 4; i++) a.array[i] = Math.random(); for (let i = 0; i < max; i++) a.array[i * 4 + 3] = i % 4 === 3 ? .9 : .3; g.setAttribute('S', a); g.instanceCount = 0; this.max = max; this.o = put(scene, new THREE.Mesh(g, mat(`uniform vec2 uMo; attribute vec4 S; varying vec2 v; varying vec4 vC; varying float vK;
 void main(){ v=position.xy; float lf=step(.74,S.w),t=uTime; vK=lf; vec3 B=mix(vec3(7.,3.6,7.),vec3(17.,6.5,17.),lf); vec3 w=lf>.5?vec3(.9,-.62,.55)*t*(.7+.6*S.y)+vec3(sin(t*1.7+S.x*30.),0.,cos(t*1.4+S.z*30.))*.35:vec3(.20,-.02,.13)*t+vec3(sin(t*.5+S.x*40.),sin(t*.37+S.y*40.)*.6,cos(t*.43+S.z*40.))*.25;
- vec3 p=mod(S.xyz*B+w-uCam,B)-B*.5+uCam; vec3 d=p-uCam; float D=length(d); d/=D; float f=smoothstep(.45,1.1,D)*(1.-smoothstep(B.x*.36,B.x*.5,D)); vec2 u=(p.xz+600.)/1200.; float gh=textureLod(uHM,u,0.).r,sv=smoothstep(-.4,.4,p.y-textureLod(uSH,u,0.).r); if(p.y<gh+.03) f=0.;
+ vec3 p=mod(S.xyz*B+w-uCam,B)-B*.5+uCam; vec3 d=p-uCam; float D=length(d); d/=D; float f=smoothstep(.45,1.1,D)*(1.-smoothstep(B.x*.36,B.x*.5,D)); vec2 u=(p.xz+1200.)/2400.; float gy=gh(p.xz),sv=smoothstep(-.4,.4,p.y-textureLod(uSH,u,0.).r); if(p.y<gy+.03) f=0.;
  vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  if(lf>.5){ float s=.016+.016*S.x,a=t*(1.4+2.2*S.z)+S.x*20.,b=t*(1.1+1.3*S.y)+S.z*17.; vec3 X=vec3(cos(a),sin(a)*.5,sin(a)*.8),Y=normalize(cross(X,vec3(sin(b),cos(b),.3))); p+=(X*position.x+Y*position.y)*s; vec3 c=mix(vec3(.20,.22,.07),vec3(.42,.27,.09),fract(S.x*7.)); vC=vec4(c*(uSky*.8+uSun*(.25+.55*sv)),f*uMo.y); }
  else { float s=max(.0022+.0026*S.x,D*.0021); p+=(rt*position.x+up*position.y)*s; vC=vec4(uSun*.55+uSky*.3,f*sv*uMo.x*(.10+.85*pow(max(dot(d,uSunD),0.),4.))); }
