@@ -1,0 +1,65 @@
+import * as THREE from 'three';
+import {json,buffer,bitmap,cfg} from './net.js';
+import {row,giveBack,writePose,bodyMat,depthMat,BU,PLACES} from './body.js';
+const Q=THREE.Quaternion,V3=THREE.Vector3;
+export class Rig{
+  constructor(J,bin){this.J=J;this.D=new Int16Array(bin);this.n=J.bones.length;this.N=J.head.length;this.I={};J.bones.forEach((b,i)=>this.I[b]=i);J.help.forEach((h,i)=>this.I[h[0]]=this.n+i);
+    this.head=J.head.map(h=>new V3(...h));this.off=J.bones.map((b,i)=>J.parent[i]<0?this.head[i].clone():this.head[i].clone().sub(this.head[J.parent[i]]));this.w=Array.from({length:this.N},()=>new Q());this.p=Array.from({length:this.N},()=>new V3());
+    this.phase={};for(const k in J.clips)if(J.clips[k].loop&&J.clips[k].speed>.5){let b=-9,at=0;const P=this.pose();for(let i=0;i<40;i++){this.sample(k,i/40*J.clips[k].dur,P);this.fk(P);const d=this.p[this.I.LeftFoot].z-this.p[this.I.RightFoot].z;if(d>b){b=d;at=i/40}}this.phase[k]=at}}
+  pose(){return {q:Array.from({length:this.n},()=>new Q()),r:new V3()}}
+  dur(k){return this.J.clips[k].dur}
+  sample(k,t,o){const c=this.J.clips[k],m=c.n-1;let f=t/c.dur*m;if(c.loop){f=((f%m)+m)%m}else f=Math.min(Math.max(f,0),m-1e-4);const a=Math.floor(f),u=f-a,n=this.n,D=this.D,s=1/32767;
+    for(let i=0;i<n;i++){const A=c.off+(a*n+i)*4,B=A+n*4;let ax=D[A],ay=D[A+1],az=D[A+2],aw=D[A+3],bx=D[B],by=D[B+1],bz=D[B+2],bw=D[B+3];o.q[i].set((ax+(bx-ax)*u)*s,(ay+(by-ay)*u)*s,(az+(bz-az)*u)*s,(aw+(bw-aw)*u)*s).normalize()}
+    const r=c.root,x=a*3,y=x+3;o.r.set(r[x]+(r[y]-r[x])*u,r[x+1]+(r[y+1]-r[x+1])*u,r[x+2]+(r[y+2]-r[x+2])*u);return o}
+  phased(k,ph,o){return this.sample(k,(ph+this.phase[k])*this.J.clips[k].dur,o)}
+  mix(a,b,w,mask){if(w<=0)return a;for(let i=0;i<this.n;i++){const k=mask?w*mask[i]:w;if(k>0)a.q[i].slerp(b.q[i],k)}if(!mask)a.r.lerp(b.r,w);return a}
+  copy(a,b){for(let i=0;i<this.n;i++)a.q[i].copy(b.q[i]);a.r.copy(b.r);return a}
+  fk(P){const pa=this.J.parent;for(const i of this.order||(this.order=this.sort())){const p=pa[i];if(p<0){this.w[i].copy(P.q[i]);this.p[i].copy(this.head[i]).add(P.r)}else{this.w[i].copy(this.w[p]).multiply(P.q[i]);this.p[i].copy(this.off[i]).applyQuaternion(this.w[p]).add(this.p[p])}}}
+  sort(){const o=[],d=new Set(),pa=this.J.parent;while(o.length<this.n)for(let i=0;i<this.n;i++)if(!d.has(i)&&(pa[i]<0||d.has(pa[i]))){o.push(i);d.add(i)}return o}
+  help(sway){const J=this.J;J.help.forEach((h,i)=>{const [nm,a,c,t]=h,k=this.n+i;_a.copy(this.w[a]).invert().multiply(this.w[c]);_b.identity().slerp(_a,t);this.w[k].copy(this.w[a]).multiply(_b);if(sway&&nm.endsWith('Rope'))this.w[k].premultiply(sway[nm[0]=='L'?0:1]);this.p[k].copy(this.p[c])})}
+  /** two bones reach a point (all in the figure's own space) */
+  reach(P,a,b,c,t,w=1,keep=true,pole=null){const {p:W,w:R}=this,pa=W[a],pb=W[b],pc=W[c];if(w<=0)return;_t.copy(pc).lerp(t,w);const ab=_u.copy(pb).sub(pa),lab=ab.length(),lcb=pc.distanceTo(pb);let ac=_v.copy(pc).sub(pa);const lac=ac.length();const lat=Math.min(Math.max(_x.copy(_t).sub(pa).length(),Math.abs(lab-lcb)+.02),(lab+lcb)*.9985);
+    const cl=x=>Math.acos(Math.min(1,Math.max(-1,x)));const A0=cl(ac.dot(ab)/(lac*lab)),B0=cl(_y.copy(pa).sub(pb).dot(_z.copy(pc).sub(pb))/(lab*lcb)),A1=cl((lcb*lcb-lab*lab-lat*lat)/(-2*lab*lat)),B1=cl((lat*lat-lab*lab-lcb*lcb)/(-2*lab*lcb));
+    const ax=_n.copy(ac).cross(pole?_y.copy(pole):ab);if(ax.lengthSq()<1e-8)ax.set(1,0,0);ax.normalize();const wc=_d.copy(R[c]);_a.setFromAxisAngle(ax,A1-A0);_b.setFromAxisAngle(ax,B1-B0);const na=_e.copy(_a).multiply(R[a]),nb=_f.copy(_a).multiply(_b).multiply(R[b]);
+    const pb2=_u.copy(this.off[b]).applyQuaternion(na).add(pa),pc2=_z.copy(this.off[c]).applyQuaternion(nb).add(pb2);_a.setFromUnitVectors(pc2.sub(pa).normalize(),_x.copy(_t).sub(pa).normalize());na.premultiply(_a);nb.premultiply(_a);
+    const J=this.J.parent;P.q[a].copy(R[J[a]]).invert().multiply(na);P.q[b].copy(na).invert().multiply(nb);if(keep)P.q[c].copy(nb).invert().multiply(wc);this.fk(P)}
+}
+const _q=new Q(),_a=new Q(),_b=new Q(),_d=new Q(),_e=new Q(),_f=new Q(),_t=new V3(),_u=new V3(),_v=new V3(),_x=new V3(),_y=new V3(),_z=new V3(),_n=new V3(),_h=new V3(),_k=new V3(),_eu=new THREE.Euler();
+/** skinned figure drawn from hero.bin / npc files */
+const _load={};
+/** several figures arrive side by side */
+export const ahead=L=>Promise.all(L.map(b=>_load[b]||(_load[b]=loadFigure(b))));
+export async function figure(base,rig,sunVis,dye){const L=await(_load[base]||(_load[base]=loadFigure(base)));return L(rig,sunVis,dye)}
+async function loadFigure(base){
+  const man=await json(base+'fig.json'),bin=await buffer(base+(man.z?'fig.z':'fig.bin'),man.z&&'deflate-raw');const hero=/hero\/$/.test(base),big=hero?cfg.hero:cfg.folk;
+  const pic=async(k,x,cut)=>{const [a,b,c]=await Promise.all([bitmap(base+k+'_d.'+x,true),bitmap(base+k+'_n.'+x,true),cut?null:bitmap(base+k+'_r.'+x,true)]);const o={srgb:true,size:big,an:hero?4:2};return{map:cfg.sq.tex(a,{...o,extra:c}),lean:cfg.sq.tex(b,{lean:true,size:big,an:hero?4:2}),cut:!!cut}};
+  const parts=[];let tris=0;
+  for(const d of man.mesh){const G=new THREE.BufferGeometry(),r=(T,k)=>new T(bin,k[0],k[1]),un=(k,s,lo,sc)=>{const a=r(Uint16Array,k),o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=lo[i%s]+a[i]*sc[i%s];return new THREE.BufferAttribute(o,s)};
+    G.setAttribute('position',un(d.pos,3,d.q[0],d.q[1]));G.setAttribute('normal',new THREE.BufferAttribute(r(Int8Array,d.nor),4,true));G.setAttribute('uv',un(d.uv,2,d.q[2],d.q[3]));G.setAttribute('x4',new THREE.BufferAttribute(r(Uint8Array,d.x),4,true));G.setAttribute('skinIndex',new THREE.BufferAttribute(r(Uint8Array,d.bi),4));G.setAttribute('skinWeight',new THREE.BufferAttribute(r(Uint8Array,d.bw),4,true));if(d.col)G.setAttribute('color',new THREE.BufferAttribute(r(Float32Array,d.col),3));
+    if(d.fist)for(const k in d.fist)G.setAttribute(k,new THREE.BufferAttribute(r(Float32Array,d.fist[k]),k=='fs'?1:3));
+    const T=d.big?Uint32Array:Uint16Array,a=r(T,d.i0),b=r(T,d.i1),ix=new T(a.length+b.length);ix.set(a);ix.set(b,a.length);G.setIndex(new THREE.BufferAttribute(ix,1));G.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,0),2);const n0=a.length,n1=b.length;tris+=n0/3;
+    const o={skin:1,fist:!!d.fist};if(d.name=='glass'){o.map=cfg.sq.tex(await bitmap(base+'lens_d.'+(man.lens||'jpg'),true),{srgb:true,size:256});o.glass=1}else if(d.plain||d.glow){o.plain=1;o.col=1}else{Object.assign(o,await pic(d.name,d.ext||'jpg',d.cut));if(d.col)o.col=1}
+    parts.push({G,o,n0,n1,glow:d.glow})}
+  return (rig,sunVis,dye)=>{const g=new THREE.Group(),r=row(),U={uFist:{value:new THREE.Vector2(.15,.15)},uRow:{value:r},uSunK:sunVis,uFill:sunVis.fill||{value:1},uD1:{value:new THREE.Vector4(...(dye&&dye[0]||[1,1,1,0]))},uD2:{value:new THREE.Vector4(...(dye&&dye[1]||[1,1,1,0]))}},pl=PLACES.map(p=>p),E={tE:{value:null},uH:{value:null}},M=[];
+  for(const {G,o,n0,n1,glow} of parts){const mk=lite=>{const m=bodyMat({...o,dye:!!dye,lite},{...U,...E});return m};const near=glow?new THREE.RawShaderMaterial(GLOW(U)):mk(0),far=hero||glow?near:mk(1),dm=glow?null:depthMat(o,U);
+    const geo=new THREE.BufferGeometry();for(const k in G.attributes)geo.setAttribute(k,G.attributes[k]);geo.setIndex(G.index);geo.boundingSphere=G.boundingSphere;geo.setDrawRange(0,n0);const m=new THREE.Mesh(geo,near);m.frustumCulled=false;m.castShadow=!glow;if(dm)m.customDepthMaterial=dm;m.onBeforeShadow=()=>{if(hero)return;geo.setDrawRange(n0,n1||n0)};m.onAfterShadow=()=>{if(hero)return;m.userData.rng()};m.userData={lv:0,rng:()=>geo.setDrawRange(m.userData.lv&&n1?n0:0,m.userData.lv&&n1?n1:n0)};g.add(m);M.push({m,near,far})}
+  let lv=0,at=-1;const lod={get v(){return lv},set v(k){if(k===lv)return;lv=k;for(const q of M){q.m.userData.lv=k;q.m.userData.rng();q.m.material=k?q.far:q.near}}};
+  let own=null;const place=(i,s,k=1)=>{if(s!==undefined){/* between the narrow street and the open sky */own=own||Array.from({length:9},()=>new THREE.Vector3());const a=PLACES[0].uH.value,b=PLACES[1].uH.value;for(let j=0;j<9;j++)own[j].lerpVectors(a[j],b[j],s).multiplyScalar(k);E.uH.value=own;E.tE.value=PLACES[s>.5?1:0].tE.value;at=-1;return}const p=PLACES[i];if(i===at&&E.tE.value===p.tE.value)return;at=i;E.tE.value=p.tE.value;E.uH.value=p.uH.value};place(1);
+  g.userData={tris,fist:U.uFist.value,lod,row:r,place,free(){for(const q of M){q.near.dispose();if(q.far!==q.near)q.far.dispose();q.m.customDepthMaterial&&q.m.customDepthMaterial.dispose();q.m.geometry.index=null;for(const k in q.m.geometry.attributes)delete q.m.geometry.attributes[k];q.m.geometry.dispose()}giveBack(r)}};return g}}
+const GLOW=U=>({glslVersion:THREE.GLSL3,uniforms:{tBones:BU.tBones,uRow:U.uRow},vertexShader:`precision highp float;in vec3 position,color;in vec4 skinIndex,skinWeight;uniform highp sampler2D tBones;uniform float uRow;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec3 c;mat3x4 bone(float i){int x=int(i+.5)*3,y=int(uRow);return mat3x4(texelFetch(tBones,ivec2(x,y),0),texelFetch(tBones,ivec2(x+1,y),0),texelFetch(tBones,ivec2(x+2,y),0));}void main(){c=color;vec3 p=vec4(position,1.)*bone(skinIndex.x);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`,fragmentShader:'precision mediump float;in vec3 c;out vec4 o;void main(){o=vec4(min(c,vec3(1.)),1.);}'});
+export function applyPose(fig,rig){writePose(fig.userData.row,rig)}
+
+/** a person of the harbor: stands and breathes, or walks a short beat */
+export async function person(base,cj,cb,o){const J=await(_load[base+'r']||(_load[base+'r']=json(base+'rig.json')));const rig=new Rig({...cj,...J},cb),U={value:new THREE.Vector4(1,1,1,0),fill:{value:o.civ_?(o.p[2]>-39?1.9:1.35):o.p[2]>-39?2.3:2.1}};const fig=await figure(base,rig,U,o.dye);const p={o,kind:base,rig,fig,U,P:rig.pose(),pos:new V3(...o.p),yaw:o.yaw||0,t:o.t||Math.random()*9,dir:1,ph:0};fig.position.copy(p.pos);return p}
+export function live(p,dt){const {rig,P,o,fig}=p,I=rig.I;p.t+=dt;const c=rig.J.clips;let w=0;
+  if(o.walk){const [ax,az]=o.p.filter((_,i)=>i!=1),[bx,bz]=o.walk,L=Math.hypot(bx-ax,bz-az),tx=p.dir>0?bx:ax,tz=p.dir>0?bz:az;const d=Math.hypot(tx-p.pos.x,tz-p.pos.z);const want=Math.atan2(tx-p.pos.x,tz-p.pos.z);let da=Math.atan2(Math.sin(want-p.yaw),Math.cos(want-p.yaw));p.yaw+=Math.max(-1.9*dt,Math.min(1.9*dt,da));const go=Math.abs(da)<.5?1:0;p.v=(p.v||0)+((go?1.18:0)-(p.v||0))*(1-Math.exp(-4*dt));p.pos.x+=Math.sin(p.yaw)*p.v*dt;p.pos.z+=Math.cos(p.yaw)*p.v*dt;if(d<.35)p.dir*=-1;w=Math.min(1,p.v/.8);p.ph+=dt*p.v/(c.walk.speed*c.walk.dur*.96)}
+  rig.sample('idle',p.t,P);const keep=/^(Spine|Neck|Head)/;rig.J.bones.forEach((b,i)=>{if(!keep.test(b))P.q[i].identity();else P.q[i].slerp(_d.identity(),/Head|Neck/.test(b)?.75:.35)});P.r.set(0,0,0);
+  if(w>0){const B=p.B||(p.B=rig.pose());rig.phased('walk',p.ph,B);rig.J.bones.forEach((b,i)=>{const k=/Leg|Foot|Toe|Hips/.test(b)?w:/Spine|Neck|Head/.test(b)?w*.6:o.arms&&/Arm|Hand|Should/.test(b)?w*.8:0;if(k)P.q[i].slerp(B.q[i],k)});P.r.copy(B.r).multiplyScalar(w)}
+  if(/dock/.test(p.kind)&&!w){/* the arms hang by the sides, loose at the elbow */for(const [s,g] of[['Left',1],['Right',-1]]){_q.setFromEuler(_eu.set(-.02,0,-.10*g));P.q[I[s+'Arm']].premultiply(_q);_q.setFromEuler(_eu.set(-.24+.02*Math.sin(p.t*1.1+g),0,.05*g));P.q[I[s+'ForeArm']].premultiply(_q)}}
+  // looks about now and then
+  const k=.17*Math.sin(p.t*.37+o.p[0]*3)*Math.sin(p.t*.83+o.p[2]);_a.setFromAxisAngle(_n.set(0,1,0),k);P.q[I.Head].multiply(_a);P.q[I.Neck].multiply(_b.identity().slerp(_a,.4));
+  rig.fk(P);if(w>0){/* the lower foot touches the ground */let lo=9;for(const s of['Left','Right'])lo=Math.min(lo,rig.p[I[s+'Foot']].y-rig.head[I[s+'Foot']].y,rig.p[I[s+'ToeBase']].y-rig.head[I[s+'ToeBase']].y);P.r.y-=lo*w;rig.fk(P)}
+  if(o.act&&!w&&!p.hurt){const b=.004*Math.sin(p.t*1.25);if(o.act=='strap')rig.reach(P,I.LeftArm,I.LeftForeArm,I.LeftHand,_h.set(.055,1.235+b,.205),1,false,_k.set(.8,-1,.1));else{rig.reach(P,I.RightArm,I.RightForeArm,I.RightHand,_h.set(-.205,1.03+b,.150),1,false,_k.set(-1,-.25,-.5))}}
+  if(p.hurt){const h=p.hurt;h.t+=dt;const a=Math.sin(Math.min(1,h.t/.16)*1.5708)*Math.max(0,1-Math.max(0,h.t-.16)/.75),fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),f=h.d.x*fx+h.d.z*fz,sd=h.d.x*fz-h.d.z*fx;const v=h.t<.30?1.5*(1-h.t/.30):0;p.pos.addScaledVector(h.d,v*dt);
+    _q.setFromEuler(new THREE.Euler(f*.30*a,0,-sd*.30*a));for(const b of['Spine','Spine1'])P.q[I[b]].premultiply(_q);_q.setFromEuler(new THREE.Euler(f*.42*a,sd*.3*a,-sd*.3*a));P.q[I.Head].premultiply(_q);_q.setFromEuler(new THREE.Euler(-.28*a,0,0));for(const b of['LeftUpLeg','RightUpLeg'])P.q[I[b]].premultiply(_q);_q.setFromEuler(new THREE.Euler(.55*a,0,0));for(const b of['LeftLeg','RightLeg'])P.q[I[b]].premultiply(_q);{/* a step to catch the balance */const st=Math.sin(Math.PI*Math.min(1,h.t/.42)),g=f<0?1:-1;_q.setFromEuler(_eu.set(.42*st*g,0,0));P.q[I.RightUpLeg].premultiply(_q);_q.setFromEuler(_eu.set(.5*st,0,0));P.q[I.RightLeg].premultiply(_q)}P.r.y-=.05*a;rig.fk(P);if(h.t>1)p.hurt=null}
+  rig.help();fig.position.copy(p.pos);fig.quaternion.setFromAxisAngle(_n.set(0,1,0),p.yaw);applyPose(fig,rig)}
